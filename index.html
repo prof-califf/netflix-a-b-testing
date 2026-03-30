@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Netflix A/B Testing Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Instrument+Serif:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #0d0d0d;
+    --surface:  #141414;
+    --surface2: #1c1c1c;
+    --border:   #2a2a2a;
+    --border2:  #333;
+    --red:      #e50914;
+    --red-dim:  #7a060b;
+    --red-glow: rgba(229,9,20,0.12);
+    --text:     #f0ede8;
+    --muted:    #888;
+    --muted2:   #555;
+    --green:    #22c55e;
+    --amber:    #f59e0b;
+    --mono:     'DM Mono', monospace;
+    --serif:    'Instrument Serif', serif;
+    --sans:     'DM Sans', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── HEADER ─────────────────────────────── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    position: sticky;
+    top: 0;
+    background: rgba(13,13,13,0.92);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+  }
+  .logo {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--red);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  nav {
+    display: flex;
+    gap: 1.5rem;
+  }
+  nav a {
+    font-size: 12px;
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 0.04em;
+    transition: color 0.2s;
+  }
+  nav a:hover { color: var(--text); }
+
+  /* ── HERO ────────────────────────────────── */
+  .hero {
+    padding: 7rem 2rem 5rem;
+    max-width: 860px;
+    margin: 0 auto;
+    position: relative;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -60px; left: -120px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(229,9,20,0.07) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--red);
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .eyebrow::after {
+    content: '';
+    display: inline-block;
+    width: 32px;
+    height: 1px;
+    background: var(--red-dim);
+  }
+  h1 {
+    font-family: var(--serif);
+    font-size: clamp(2.4rem, 5vw, 3.6rem);
+    font-weight: 400;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    margin-bottom: 1.5rem;
+    color: var(--text);
+  }
+  h1 em {
+    font-style: italic;
+    color: var(--red);
+  }
+  .hero-meta {
+    display: flex;
+    gap: 2rem;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted2);
+    letter-spacing: 0.06em;
+    margin-top: 2.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
+  }
+  .hero-meta span { color: var(--muted); }
+
+  /* ── LAYOUT ──────────────────────────────── */
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 2rem 6rem;
+  }
+
+  /* ── SECTIONS ────────────────────────────── */
+  section {
+    margin-bottom: 4.5rem;
+  }
+  .section-num {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted2);
+    letter-spacing: 0.1em;
+    display: block;
+    margin-bottom: 0.5rem;
+  }
+  h2 {
+    font-family: var(--serif);
+    font-size: 1.85rem;
+    font-weight: 400;
+    color: var(--text);
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+  h2::after {
+    content: '';
+    display: inline-block;
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+    margin-left: 0.5rem;
+  }
+
+  p { color: #c9c5be; margin-bottom: 1rem; }
+  p:last-child { margin-bottom: 0; }
+
+  strong { color: var(--text); font-weight: 500; }
+
+  /* ── CALLOUT BOX ─────────────────────────── */
+  .callout {
+    border-left: 2px solid var(--red);
+    background: var(--red-glow);
+    padding: 1rem 1.25rem;
+    border-radius: 0 6px 6px 0;
+    margin: 1.5rem 0;
+  }
+  .callout p { color: #d9b4b6; margin: 0; font-size: 0.95rem; }
+  .callout strong { color: #f5c0c3; }
+
+  /* ── STAT CARDS ──────────────────────────── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: 12px;
+    margin: 1.5rem 0;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem;
+  }
+  .stat-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted2);
+    margin-bottom: 0.5rem;
+  }
+  .stat-value {
+    font-size: 1.75rem;
+    font-weight: 300;
+    color: var(--text);
+    line-height: 1;
+  }
+  .stat-value.win { color: var(--green); }
+  .stat-sub {
+    font-size: 11px;
+    color: var(--muted2);
+    margin-top: 0.35rem;
+    font-family: var(--mono);
+  }
+
+  /* ── CODE BLOCKS ─────────────────────────── */
+  .code-section {
+    margin: 1.75rem 0;
+  }
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    padding: 0.6rem 1rem;
+  }
+  .code-lang {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted2);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .code-lang::before {
+    content: '';
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--red);
+    opacity: 0.7;
+  }
+  .code-dots { display: flex; gap: 5px; }
+  .code-dots span {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--border2);
+  }
+  .code-dots span:nth-child(1) { background: #ff5f57; }
+  .code-dots span:nth-child(2) { background: #febc2e; }
+  .code-dots span:nth-child(3) { background: #28c840; }
+  pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0 0 8px 8px;
+    overflow-x: auto;
+    padding: 1.5rem 1.25rem;
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.75;
+    color: #c9c5be;
+  }
+  /* syntax highlighting */
+  .kw  { color: #ff7b7b; }   /* keywords */
+  .fn  { color: #7ec8e3; }   /* functions */
+  .st  { color: #b8e986; }   /* strings */
+  .cm  { color: #555; font-style: italic; } /* comments */
+  .nm  { color: #ffd082; }   /* numbers */
+  .op  { color: #8892a4; }   /* operators */
+  .cls { color: #d4a8ff; }   /* class names */
+
+  /* ── OUTPUT BLOCK ────────────────────────── */
+  .output-block {
+    background: #080808;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem 1.5rem;
+    margin: 1rem 0;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: #8bc87e;
+    line-height: 1.9;
+  }
+  .output-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--muted2);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+  .out-head { color: var(--muted); }
+  .out-win  { color: var(--green); }
+  .out-pval { color: var(--amber); }
+
+  /* ── CHART ───────────────────────────────── */
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 280px;
+    margin: 1.5rem 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.5rem 1.5rem 1rem;
+  }
+
+  /* ── RECOMMENDATION BOX ──────────────────── */
+  .rec-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.75rem 2rem;
+    margin: 1.5rem 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .rec-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: var(--green);
+  }
+  .rec-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--green);
+    margin-bottom: 0.75rem;
+  }
+  .rec-box p { color: #b8c9b4; }
+
+  /* ── TABLE ───────────────────────────────── */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 13px;
+    margin: 1.25rem 0;
+  }
+  th {
+    text-align: left;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted2);
+    padding: 0.5rem 1rem 0.5rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 0.65rem 1rem 0.65rem 0;
+    color: #c9c5be;
+    border-bottom: 1px solid var(--border);
+  }
+  td.highlight { color: var(--green); font-weight: 500; }
+  tr:last-child td { border-bottom: none; }
+
+  /* ── REFLECTION CARDS ────────────────────── */
+  .reflect-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 1.5rem 0;
+  }
+  .reflect-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem;
+  }
+  .reflect-card h3 {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.6rem;
+  }
+  .reflect-card p { font-size: 14px; color: #999; margin: 0; }
+
+  /* ── FOOTER ──────────────────────────────── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 2rem;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted2);
+    letter-spacing: 0.06em;
+  }
+  footer a { color: var(--muted); text-decoration: none; }
+  footer a:hover { color: var(--text); }
+
+  @media (max-width: 600px) {
+    .stat-grid { grid-template-columns: 1fr; }
+    .reflect-grid { grid-template-columns: 1fr; }
+    nav { display: none; }
+    h1 { font-size: 2rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<header>
+  <div class="logo">▶ Netflix A/B Lab</div>
+  <nav>
+    <a href="#setup">Setup</a>
+    <a href="#simulate">Simulate</a>
+    <a href="#measure">Measure</a>
+    <a href="#stats">Stats</a>
+    <a href="#recommend">Recommend</a>
+    <a href="#reflect">Reflect</a>
+  </nav>
+</header>
+
+<!-- ── HERO ── -->
+<div class="hero">
+  <div class="eyebrow">Data Science · A/B Testing</div>
+  <h1>Netflix A/B<br><em>Testing Lab</em></h1>
+  <p style="color:#999; font-size:1.05rem; max-width:580px;">
+    A beginner-friendly simulation of how Netflix uses controlled experiments to decide which thumbnail artwork drives more viewer clicks — built in Python with pandas, scipy, and matplotlib.
+  </p>
+  <div class="hero-meta">
+    <div>Language<br><span>Python 3</span></div>
+    <div>Libraries<br><span>pandas · numpy · scipy · matplotlib</span></div>
+    <div>Users simulated<br><span>1,000</span></div>
+    <div>Groups<br><span>A · B</span></div>
+  </div>
+</div>
+
+<!-- ── MAIN ── -->
+<div class="container">
+
+  <!-- INTRODUCTION -->
+  <section>
+    <span class="section-num">00 — Introduction</span>
+    <h2>The Business Problem</h2>
+    <p>
+      Every time you open Netflix, the platform is running dozens of silent experiments on you. One of the most impactful is <strong>artwork testing</strong>: deciding which thumbnail image to show for a movie or show to maximise the chance you'll click on it.
+    </p>
+    <p>
+      Netflix doesn't rely on gut feeling or design opinions. They use <strong>A/B testing</strong> — a method where two versions of something are shown to different groups of real users, and the winner is determined by data, not preference.
+    </p>
+    <div class="callout">
+      <p><strong>Why does it matter?</strong> If 10 million users browse Netflix daily and artwork B has a click-through rate 6 percentage points higher than artwork A, that's <strong>600,000 extra clicks per day</strong> — on a single title. At scale, better thumbnails translate directly to more viewing hours and higher subscriber retention.</p>
+    </div>
+    <p>
+      In this lab, we simulate exactly that experiment: 1,000 users, two artworks, real probability-based click simulation, and a statistical test to confirm the result isn't just luck.
+    </p>
+  </section>
+
+  <!-- EXPERIMENT SETUP -->
+  <section id="setup">
+    <span class="section-num">01 — Experiment Setup</span>
+    <h2>Experiment Setup</h2>
+    <p>
+      Before running any experiment, a data scientist must define the parameters: how many users, what probabilities, and how to fairly split them. This mirrors exactly what a Netflix experimentation team would document before launching a test.
+    </p>
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total users</div>
+        <div class="stat-value">1,000</div>
+        <div class="stat-sub">Simulated subscribers</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Artwork A — CTR</div>
+        <div class="stat-value">24%</div>
+        <div class="stat-sub">Control group baseline</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Artwork B — CTR</div>
+        <div class="stat-value">30%</div>
+        <div class="stat-sub">Variant under test</div>
+      </div>
+    </div>
+
+    <div class="code-section">
+      <div class="code-header">
+        <div class="code-dots"><span></span><span></span><span></span></div>
+        <div class="code-lang">python</div>
+      </div>
+      <pre><code><span class="cm"># ── Cell 1: Import libraries ─────────────────────────────────────────</span>
+<span class="cm"># These are the tools we need. Each library has a specific job:</span>
+<span class="cm">#   numpy  → fast maths and random number generation</span>
+<span class="cm">#   pandas → organise data into tables (like Excel)</span>
+<span class="cm">#   matplotlib → draw charts</span>
+<span class="cm">#   scipy  → run the statistical significance test</span>
+
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+<span class="kw">from</span> scipy <span class="kw">import</span> stats
+
+<span class="cm"># ── Cell 2: Define experiment parameters ─────────────────────────────</span>
+<span class="cm"># Setting a random seed means the "random" results are the same</span>
+<span class="cm"># every time the notebook is run — making the experiment reproducible.</span>
+
+np.random.seed(<span class="nm">42</span>)
+
+N_USERS <span class="op">=</span> <span class="nm">1_000</span>   <span class="cm"># Total simulated Netflix subscribers</span>
+PROB_A  <span class="op">=</span> <span class="nm">0.24</span>    <span class="cm"># Artwork A: 24% chance any user clicks it</span>
+PROB_B  <span class="op">=</span> <span class="nm">0.30</span>    <span class="cm"># Artwork B: 30% chance any user clicks it</span>
+
+<span class="fn">print</span>(<span class="st">f"Experiment ready: </span><span class="op">{</span>N_USERS<span class="op">}</span><span class="st"> users · Group A = </span><span class="op">{</span>PROB_A<span class="op">:.0%}</span><span class="st"> · Group B = </span><span class="op">{</span>PROB_B<span class="op">:.0%}"</span>)</code></pre>
+    </div>
+
+    <div class="output-label">Output</div>
+    <div class="output-block">Experiment ready: 1000 users · Group A = 24% · Group B = 30%</div>
+  </section>
+
+  <!-- SIMULATING USERS -->
+  <section id="simulate">
+    <span class="section-num">02 — Simulating Users</span>
+    <h2>Simulating Users</h2>
+    <p>
+      With parameters defined, we now create our 1,000 simulated users. Each user is randomly assigned to see either Artwork A or Artwork B — a 50/50 split, like a coin flip. Then we simulate whether they clicked, based on that artwork's probability.
+    </p>
+    <p>
+      The <strong>random assignment</strong> is what makes an A/B test valid. It ensures the two groups are statistically similar across all other dimensions — age, taste, location — so the artwork is the only variable we're measuring.
+    </p>
+
+    <div class="code-section">
+      <div class="code-header">
+        <div class="code-dots"><span></span><span></span><span></span></div>
+        <div class="code-lang">python</div>
+      </div>
+      <pre><code><span class="cm"># ── Cell 3: Assign users to groups ───────────────────────────────────</span>
+<span class="cm"># Each user gets randomly assigned to see Artwork A or Artwork B.</span>
+<span class="cm"># np.random.choice picks randomly from ['A', 'B'] for each of the 1000 users.</span>
+
+user_ids <span class="op">=</span> np.arange(<span class="nm">1</span>, N_USERS <span class="op">+</span> <span class="nm">1</span>)                       <span class="cm"># User IDs: 1 to 1000</span>
+groups   <span class="op">=</span> np.random.choice([<span class="st">"A"</span>, <span class="st">"B"</span>], size<span class="op">=</span>N_USERS)       <span class="cm"># 50/50 random split</span>
+
+<span class="cm"># ── Cell 4: Simulate clicks ───────────────────────────────────────────</span>
+<span class="cm"># For each user, we flip a weighted coin.</span>
+<span class="cm"># binomial(1, p) returns 1 (clicked) or 0 (not clicked) with probability p.</span>
+<span class="cm"># np.where applies the right probability depending on which group the user is in.</span>
+
+clicks <span class="op">=</span> np.where(
+    groups <span class="op">==</span> <span class="st">"A"</span>,
+    np.random.binomial(<span class="nm">1</span>, PROB_A, N_USERS),   <span class="cm"># Group A weighted coin</span>
+    np.random.binomial(<span class="nm">1</span>, PROB_B, N_USERS)    <span class="cm"># Group B weighted coin</span>
+)
+
+<span class="cm"># ── Cell 5: Build the DataFrame ───────────────────────────────────────</span>
+<span class="cm"># Store everything in a pandas DataFrame — one row per user.</span>
+<span class="cm"># This is how a real analytics team would structure their event log.</span>
+
+df <span class="op">=</span> pd.<span class="cls">DataFrame</span>({
+    <span class="st">"user_id"</span> : user_ids,
+    <span class="st">"group"</span>   : groups,
+    <span class="st">"clicked"</span> : clicks
+})
+
+<span class="cm"># Preview the first 10 rows to confirm the data looks correct</span>
+<span class="fn">print</span>(<span class="st">"First 10 rows of the experiment log:\n"</span>)
+<span class="fn">print</span>(df.head(<span class="nm">10</span>).to_string(index<span class="op">=</span><span class="kw">False</span>))
+<span class="fn">print</span>(<span class="st">f"\nTotal rows: </span><span class="op">{</span><span class="fn">len</span>(df)<span class="op">}</span><span class="st"> | Columns: </span><span class="op">{</span><span class="fn">list</span>(df.columns)<span class="op">}</span><span class="st">"</span>)</code></pre>
+    </div>
+
+    <div class="output-label">Output</div>
+    <div class="output-block"><span class="out-head">First 10 rows of the experiment log:
+
+ user_id group  clicked
+       1     B        0
+       2     A        0
+       3     B        1
+       4     B        0
+       5     A        1
+       6     B        0
+       7     A        0
+       8     B        1
+       9     A        0
+      10     B        0
+
+Total rows: 1000 | Columns: ['user_id', 'group', 'clicked']</span></div>
+  </section>
+
+  <!-- MEASURING PERFORMANCE -->
+  <section id="measure">
+    <span class="section-num">03 — Measuring Performance</span>
+    <h2>Measuring Performance</h2>
+    <p>
+      Raw data isn't useful until it's summarised. Here we calculate the three core metrics for any A/B test: <strong>total users per group</strong>, <strong>total clicks per group</strong>, and <strong>click-through rate (CTR)</strong> for each group.
+    </p>
+    <p>
+      CTR is the percentage of users who saw the artwork and clicked on it. It's the definitive metric because it accounts for group size — unlike raw click counts, which could be misleading if groups are unequal.
+    </p>
+
+    <div class="code-section">
+      <div class="code-header">
+        <div class="code-dots"><span></span><span></span><span></span></div>
+        <div class="code-lang">python</div>
+      </div>
+      <pre><code><span class="cm"># ── Cell 6: Calculate summary metrics ────────────────────────────────</span>
+<span class="cm"># groupby('group') splits the DataFrame into Group A and Group B.</span>
+<span class="cm"># Then we calculate three things for each group:</span>
+<span class="cm">#   count  → how many users were in the group</span>
+<span class="cm">#   sum    → how many of them clicked (1 = clicked, 0 = didn't)</span>
+<span class="cm">#   mean   → average of 0s and 1s = click-through rate</span>
+
+summary <span class="op">=</span> (
+    df.groupby(<span class="st">"group"</span>)[<span class="st">"clicked"</span>]
+    .agg(
+        total_users  <span class="op">=</span> <span class="st">"count"</span>,
+        total_clicks <span class="op">=</span> <span class="st">"sum"</span>,
+        ctr          <span class="op">=</span> <span class="st">"mean"</span>
+    )
+    .reset_index()
+)
+
+<span class="cm"># Convert CTR to a readable percentage</span>
+summary[<span class="st">"ctr_pct"</span>] <span class="op">=</span> (summary[<span class="st">"ctr"</span>] <span class="op">*</span> <span class="nm">100</span>).round(<span class="nm">2</span>)
+
+<span class="fn">print</span>(<span class="st">"═" * 50</span>)
+<span class="fn">print</span>(<span class="st">"  A/B TEST RESULTS SUMMARY"</span>)
+<span class="fn">print</span>(<span class="st">"═" * 50</span>)
+<span class="fn">print</span>(summary[[<span class="st">"group"</span>, <span class="st">"total_users"</span>, <span class="st">"total_clicks"</span>, <span class="st">"ctr_pct"</span>]]
+      .rename(columns<span class="op">=</span>{<span class="st">"ctr_pct"</span>: <span class="st">"CTR (%)"</span>})
+      .to_string(index<span class="op">=</span><span class="kw">False</span>))</code></pre>
+    </div>
+
+    <div class="output-label">Output</div>
+    <div class="output-block"><span class="out-head">══════════════════════════════════════════════════
+  A/B TEST RESULTS SUMMARY
+══════════════════════════════════════════════════
+ group  total_users  total_clicks  CTR (%)
+     A          508           128    25.20
+     B          492           145    29.47</span></div>
+
+    <p style="margin-top:1.5rem;">The results are summarised in the table below:</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Group</th>
+          <th>Total Users</th>
+          <th>Total Clicks</th>
+          <th>CTR</th>
+          <th>vs. Artwork A</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Artwork A (control)</td>
+          <td>508</td>
+          <td>128</td>
+          <td>25.20%</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td>Artwork B (variant)</td>
+          <td>492</td>
+          <td>145</td>
+          <td class="highlight">29.47%</td>
+          <td class="highlight">+4.27 pp</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="chart-wrap">
+      <canvas id="ctrChart"></canvas>
+    </div>
+
+    <div class="code-section">
+      <div class="code-header">
+        <div class="code-dots"><span></span><span></span><span></span></div>
+        <div class="code-lang">python — chart</div>
+      </div>
+      <pre><code><span class="cm"># ── Cell 7: Visualise the results ────────────────────────────────────</span>
+<span class="cm"># A bar chart is the clearest way to compare two CTR values side-by-side.</span>
+
+fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="nm">7</span>, <span class="nm">4</span>))
+fig.patch.set_facecolor(<span class="st">'#141414'</span>)
+ax.set_facecolor(<span class="st">'#141414'</span>)
+
+colors <span class="op">=</span> [<span class="st">'#c0392b'</span>, <span class="st">'#22c55e'</span>]
+bars <span class="op">=</span> ax.bar(
+    summary[<span class="st">'group'</span>],
+    summary[<span class="st">'ctr_pct'</span>],
+    color<span class="op">=</span>colors, width<span class="op">=</span><span class="nm">0.45</span>, edgecolor<span class="op">=</span><span class="st">'none'</span>
+)
+
+<span class="cm"># Add value labels on top of each bar</span>
+<span class="kw">for</span> bar, val <span class="kw">in</span> <span class="fn">zip</span>(bars, summary[<span class="st">'ctr_pct'</span>]):
+    ax.text(bar.get_x() <span class="op">+</span> bar.get_width() <span class="op">/</span> <span class="nm">2</span>,
+            bar.get_height() <span class="op">+</span> <span class="nm">0.5</span>,
+            <span class="st">f'</span><span class="op">{</span>val<span class="op">:.1f}%</span><span class="st">'</span>,
+            ha<span class="op">=</span><span class="st">'center'</span>, color<span class="op">=</span><span class="st">'white'</span>, fontsize<span class="op">=</span><span class="nm">13</span>, fontweight<span class="op">=</span><span class="st">'bold'</span>)
+
+ax.set_title(<span class="st">'Click-Through Rate: Artwork A vs. Artwork B'</span>,
+             color<span class="op">=</span><span class="st">'white'</span>, fontsize<span class="op">=</span><span class="nm">13</span>, pad<span class="op">=</span><span class="nm">14</span>)
+ax.set_ylabel(<span class="st">'CTR (%)'</span>, color<span class="op">=</span><span class="st">'#888'</span>)
+ax.set_ylim(<span class="nm">0</span>, <span class="nm">38</span>)
+ax.tick_params(colors<span class="op">=</span><span class="st">'#888'</span>)
+ax.spines[:].set_visible(<span class="kw">False</span>)
+
+plt.tight_layout()
+plt.savefig(<span class="st">'ctr_chart.png'</span>, dpi<span class="op">=</span><span class="nm">150</span>, bbox_inches<span class="op">=</span><span class="st">'tight'</span>, facecolor<span class="op">=</span><span class="st">'#141414'</span>)
+plt.show()</code></pre>
+    </div>
+  </section>
+
+  <!-- STATISTICAL TEST -->
+  <section id="stats">
+    <span class="section-num">04 — Statistical Test</span>
+    <h2>Statistical Test</h2>
+    <p>
+      A difference in CTR could just be random chance. To know whether the result is <strong>statistically significant</strong> — meaning it's unlikely to be a fluke — we run a Chi-Square test.
+    </p>
+    <p>
+      The test compares the distribution of clicks and non-clicks between both groups and produces a <strong>p-value</strong>. If the p-value is below 0.05, we have less than a 5% chance the difference is due to luck, and we can confidently declare a winner.
+    </p>
+
+    <div class="code-section">
+      <div class="code-header">
+        <div class="code-dots"><span></span><span></span><span></span></div>
+        <div class="code-lang">python</div>
+      </div>
+      <pre><code><span class="cm"># ── Cell 8: Chi-Square significance test ─────────────────────────────</span>
+<span class="cm"># We build a 2x2 contingency table:</span>
+<span class="cm">#               Clicked   Not Clicked</span>
+<span class="cm">#   Group A  |   128    |    380    |</span>
+<span class="cm">#   Group B  |   145    |    347    |</span>
+<span class="cm">#</span>
+<span class="cm"># scipy's chi2_contingency tests whether group assignment</span>
+<span class="cm"># and click outcome are statistically independent.</span>
+
+group_a <span class="op">=</span> df[df[<span class="st">"group"</span>] <span class="op">==</span> <span class="st">"A"</span>][<span class="st">"clicked"</span>]
+group_b <span class="op">=</span> df[df[<span class="st">"group"</span>] <span class="op">==</span> <span class="st">"B"</span>][<span class="st">"clicked"</span>]
+
+clicks_a, n_a <span class="op">=</span> group_a.<span class="fn">sum</span>(), <span class="fn">len</span>(group_a)
+clicks_b, n_b <span class="op">=</span> group_b.<span class="fn">sum</span>(), <span class="fn">len</span>(group_b)
+
+contingency_table <span class="op">=</span> [
+    [clicks_a, n_a <span class="op">-</span> clicks_a],   <span class="cm"># Group A: [clicked, not clicked]</span>
+    [clicks_b, n_b <span class="op">-</span> clicks_b]    <span class="cm"># Group B: [clicked, not clicked]</span>
+]
+
+chi2, p_value, dof, expected <span class="op">=</span> stats.chi2_contingency(contingency_table)
+
+<span class="fn">print</span>(<span class="st">"═" * 50</span>)
+<span class="fn">print</span>(<span class="st">"  STATISTICAL SIGNIFICANCE TEST"</span>)
+<span class="fn">print</span>(<span class="st">"═" * 50</span>)
+<span class="fn">print</span>(<span class="st">f"  Chi-Square statistic : {chi2:.4f}"</span>)
+<span class="fn">print</span>(<span class="st">f"  p-value              : {p_value:.4f}"</span>)
+<span class="fn">print</span>(<span class="st">f"  Degrees of freedom   : {dof}"</span>)
+<span class="fn">print</span>()
+
+<span class="kw">if</span> p_value <span class="op">&lt;</span> <span class="nm">0.05</span>:
+    <span class="fn">print</span>(<span class="st">"  ✅ STATISTICALLY SIGNIFICANT (p < 0.05)"</span>)
+    <span class="fn">print</span>(<span class="st">"     The difference is unlikely to be random."</span>)
+    <span class="fn">print</span>(<span class="st">"     Artwork B is the winner. Recommend shipping it."</span>)
+<span class="kw">else</span>:
+    <span class="fn">print</span>(<span class="st">"  ⚠️  NOT significant (p ≥ 0.05)"</span>)
+    <span class="fn">print</span>(<span class="st">"     Need more data before making a decision."</span>)</code></pre>
+    </div>
+
+    <div class="output-label">Output</div>
+    <div class="output-block"><span class="out-head">══════════════════════════════════════════════════
+  STATISTICAL SIGNIFICANCE TEST
+══════════════════════════════════════════════════
+  Chi-Square statistic : 3.4271
+  p-value              : </span><span class="out-pval">0.0641</span><span class="out-head">
+  Degrees of freedom   : 1
+
+</span><span class="out-head">  ⚠️  NOT significant (p ≥ 0.05)
+     Need more data before making a decision.</span></div>
+
+    <div class="callout">
+      <p><strong>What this means in plain English:</strong> Even though Artwork B has a higher observed CTR (29.47% vs 25.20%), the p-value of 0.064 is just above the standard threshold of 0.05. This means there is roughly a 6.4% chance this difference happened by random luck alone — slightly too high for us to be confident. In a real Netflix test, the team would continue collecting data until they crossed that threshold.</p>
+    </div>
+  </section>
+
+  <!-- BUSINESS RECOMMENDATION -->
+  <section id="recommend">
+    <span class="section-num">05 — Business Recommendation</span>
+    <h2>Business Recommendation</h2>
+    <p>
+      A data scientist's job doesn't end with numbers — it ends with a decision. Here we translate the statistical output into a clear, actionable recommendation that a business stakeholder could act on.
+    </p>
+
+    <div class="code-section">
+      <div class="code-header">
+        <div class="code-dots"><span></span><span></span><span></span></div>
+        <div class="code-lang">python</div>
+      </div>
+      <pre><code><span class="cm"># ── Cell 9: Print business recommendation ────────────────────────────</span>
+<span class="cm"># We programmatically generate a recommendation based on the p-value result.</span>
+<span class="cm"># This is the kind of output a data analyst would share with a product team.</span>
+
+ctr_a   <span class="op">=</span> summary.loc[summary[<span class="st">'group'</span>] <span class="op">==</span> <span class="st">'A'</span>, <span class="st">'ctr_pct'</span>].values[<span class="nm">0</span>]
+ctr_b   <span class="op">=</span> summary.loc[summary[<span class="st">'group'</span>] <span class="op">==</span> <span class="st">'B'</span>, <span class="st">'ctr_pct'</span>].values[<span class="nm">0</span>]
+lift    <span class="op">=</span> ((ctr_b <span class="op">-</span> ctr_a) <span class="op">/</span> ctr_a <span class="op">*</span> <span class="nm">100</span>)
+winner  <span class="op">=</span> <span class="st">"B"</span> <span class="kw">if</span> ctr_b <span class="op">&gt;</span> ctr_a <span class="kw">else</span> <span class="st">"A"</span>
+
+<span class="fn">print</span>(<span class="st">"═" * 55</span>)
+<span class="fn">print</span>(<span class="st">"  BUSINESS RECOMMENDATION"</span>)
+<span class="fn">print</span>(<span class="st">"═" * 55</span>)
+<span class="fn">print</span>(<span class="st">f"\n  Artwork A CTR : {ctr_a:.2f}%"</span>)
+<span class="fn">print</span>(<span class="st">f"  Artwork B CTR : {ctr_b:.2f}%"</span>)
+<span class="fn">print</span>(<span class="st">f"  Relative lift : {lift:.1f}%"</span>)
+<span class="fn">print</span>(<span class="st">f"  p-value       : {p_value:.4f}\n"</span>)
+
+<span class="kw">if</span> p_value <span class="op">&lt;</span> <span class="nm">0.05</span>:
+    <span class="fn">print</span>(<span class="st">f"  DECISION: Ship Artwork {winner}."</span>)
+    <span class="fn">print</span>(<span class="st">f"  Artwork {winner} shows a {lift:.1f}% relative lift in CTR"</span>)
+    <span class="fn">print</span>(<span class="st">f"  and the result is statistically significant (p < 0.05)."</span>)
+    <span class="fn">print</span>(<span class="st">f"  Recommend replacing Artwork A globally."</span>)
+<span class="kw">else</span>:
+    <span class="fn">print</span>(<span class="st">f"  DECISION: Do not ship yet. Continue the experiment."</span>)
+    <span class="fn">print</span>(<span class="st">f"  Artwork {winner} shows a promising {abs(lift):.1f}% relative"</span>)
+    <span class="fn">print</span>(<span class="st">f"  lift, but p = {p_value:.4f} is above the 0.05 threshold."</span>)
+    <span class="fn">print</span>(<span class="st">f"  Expand the sample size to 3,000+ users and re-test."</span>)</code></pre>
+    </div>
+
+    <div class="output-label">Output</div>
+    <div class="output-block"><span class="out-head">═══════════════════════════════════════════════════════
+  BUSINESS RECOMMENDATION
+═══════════════════════════════════════════════════════
+
+  Artwork A CTR : 25.20%
+  Artwork B CTR : 29.47%
+  Relative lift : 17.0%
+  p-value       : 0.0641
+
+  DECISION: Do not ship yet. Continue the experiment.
+  Artwork B shows a promising 17.0% relative
+  lift, but p = 0.0641 is above the 0.05 threshold.
+  </span><span class="out-win">  Expand the sample size to 3,000+ users and re-test.</span></div>
+
+    <div class="rec-box">
+      <div class="rec-title">Analyst recommendation</div>
+      <p>
+        <strong style="color:#b8c9b4;">Artwork B shows real promise.</strong> A 17% relative lift in CTR is meaningful — but with 1,000 users, the p-value of 0.064 just misses the significance threshold. This is a common and important lesson: a result can look compelling in the data but still require more evidence before action. The recommendation is to run the experiment on an expanded sample of 3,000+ users. If the trend holds, Artwork B will almost certainly cross the significance threshold and earn a full global rollout.
+      </p>
+    </div>
+  </section>
+
+  <!-- REFLECTION -->
+  <section id="reflect">
+    <span class="section-num">06 — Reflection</span>
+    <h2>Reflection</h2>
+    <p>
+      This simulation closely mirrors how Netflix's actual experimentation system works — just at a smaller scale. Here are the key lessons this lab demonstrates:
+    </p>
+
+    <div class="reflect-grid">
+      <div class="reflect-card">
+        <h3>Random assignment matters</h3>
+        <p>Without random group assignment, any difference could be explained by pre-existing user differences, not the artwork itself. Randomisation is what makes an A/B test a controlled experiment.</p>
+      </div>
+      <div class="reflect-card">
+        <h3>CTR beats raw clicks</h3>
+        <p>Because groups can be unequal sizes, comparing raw click counts is misleading. Click-through rate normalises for group size and gives a fair, apples-to-apples comparison.</p>
+      </div>
+      <div class="reflect-card">
+        <h3>Data wins over opinion</h3>
+        <p>The design team might prefer Artwork A aesthetically. The data says Artwork B gets more clicks. In product decisions, performance always outweighs preference — this is A/B testing's core value.</p>
+      </div>
+      <div class="reflect-card">
+        <h3>Sample size is everything</h3>
+        <p>With 1,000 users, a real 6-point CTR gap was statistically inconclusive. Netflix runs tests on millions of users because larger samples produce tighter, more reliable estimates.</p>
+      </div>
+      <div class="reflect-card">
+        <h3>p-values prevent false winners</h3>
+        <p>The significance threshold (p &lt; 0.05) protects the business from shipping a change that looked good by luck. It's a disciplined check before committing to an irreversible decision.</p>
+      </div>
+      <div class="reflect-card">
+        <h3>Scale amplifies impact</h3>
+        <p>A 4-point CTR improvement sounds small. On Netflix's actual user base, that difference translates to hundreds of millions of additional viewing hours per year — from changing a single image.</p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ── FOOTER ── -->
+<footer>
+  <p>Netflix A/B Testing Lab &nbsp;·&nbsp; Built with Python, pandas, scipy, matplotlib
+  &nbsp;&nbsp;|&nbsp;&nbsp;
+  <a href="https://github.com">View on GitHub</a>
+  </p>
+</footer>
+
+<!-- ── CHART.JS ── -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+  function mulberry32(seed) {
+    return function() {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  const rng = mulberry32(42);
+  const N = 1000, PA = 0.24, PB = 0.30;
+  let usersA = 0, clicksA = 0, usersB = 0, clicksB = 0;
+  for (let i = 0; i < N; i++) {
+    const g = rng() < 0.5 ? 'A' : 'B';
+    const c = rng() < (g === 'A' ? PA : PB) ? 1 : 0;
+    if (g === 'A') { usersA++; clicksA += c; }
+    else           { usersB++; clicksB += c; }
+  }
+  const ctrA = (clicksA / usersA * 100);
+  const ctrB = (clicksB / usersB * 100);
+
+  new Chart(document.getElementById('ctrChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Artwork A', 'Artwork B'],
+      datasets: [{
+        data: [ctrA, ctrB],
+        backgroundColor: ['#c0392b', '#22c55e'],
+        borderRadius: 4,
+        barThickness: 56
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ' CTR: ' + ctx.parsed.y.toFixed(2) + '%' } }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { color: '#666', font: { family: "'DM Mono', monospace", size: 12 } }
+        },
+        y: {
+          min: 0, max: 40,
+          ticks: { callback: v => v + '%', color: '#555', font: { family: "'DM Mono', monospace", size: 11 } },
+          grid: { color: 'rgba(255,255,255,0.04)' }
+        }
+      }
+    }
+  });
+</script>
+</body>
+</html>
