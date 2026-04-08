@@ -1,847 +1,742 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Netflix A/B Test Simulation — MIS 432</title>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --red:       #E50914;
-    --red-dark:  #B20710;
-    --cream:     #FAF8F4;
-    --ink:       #111111;
-    --ink-soft:  #444444;
-    --ink-muted: #888888;
-    --rule:      #E2DDD6;
-    --card-bg:   #FFFFFF;
-    --code-bg:   #1A1A1A;
-    --code-text: #E8E3D5;
-    --green:     #1DB954;
-    --tag-bg:    #F0EDE8;
-  }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Netflix A/B Testing — MIS 432 | Western Washington University</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --red:       #E50914;
+      --red-dim:   #b0070f;
+      --dark:      #0a0a0a;
+      --card:      #111111;
+      --card2:     #161616;
+      --border:    rgba(255,255,255,0.07);
+      --text:      #e8e8e8;
+      --muted:     #888;
+      --accent:    #f5c518;
+      --white:     #ffffff;
+    }
 
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-  html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; }
 
-  body {
-    font-family: 'DM Sans', sans-serif;
-    background: var(--cream);
-    color: var(--ink);
-    font-size: 17px;
-    line-height: 1.75;
-    overflow-x: hidden;
-  }
+    body {
+      background: var(--dark);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+    }
 
-  /* ── HERO ── */
-  .hero {
-    background: var(--ink);
-    color: var(--cream);
-    padding: 90px 5vw 80px;
-    position: relative;
-    overflow: hidden;
-  }
-  .hero::before {
-    content: '';
-    position: absolute;
-    top: -120px; right: -120px;
-    width: 520px; height: 520px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(229,9,20,0.18) 0%, transparent 70%);
-    pointer-events: none;
-  }
-  .hero::after {
-    content: '';
-    position: absolute;
-    bottom: -80px; left: 10%;
-    width: 340px; height: 340px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(229,9,20,0.09) 0%, transparent 70%);
-    pointer-events: none;
-  }
+    /* ── HERO ── */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 6rem 8vw 4rem;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 70% 40%, rgba(229,9,20,0.12) 0%, transparent 65%),
+        radial-gradient(ellipse 50% 40% at 10% 80%, rgba(229,9,20,0.06) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .hero-eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--red);
+      margin-bottom: 1.6rem;
+      opacity: 0;
+      animation: fadeUp 0.7s 0.1s forwards;
+    }
+    .hero h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(2.8rem, 7vw, 6rem);
+      font-weight: 400;
+      line-height: 1.08;
+      max-width: 14ch;
+      margin-bottom: 1.8rem;
+      opacity: 0;
+      animation: fadeUp 0.7s 0.25s forwards;
+    }
+    .hero h1 em {
+      font-style: italic;
+      color: var(--red);
+    }
+    .hero-sub {
+      font-size: clamp(1rem, 1.6vw, 1.15rem);
+      color: var(--muted);
+      max-width: 52ch;
+      margin-bottom: 3rem;
+      opacity: 0;
+      animation: fadeUp 0.7s 0.4s forwards;
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem 1.2rem;
+      opacity: 0;
+      animation: fadeUp 0.7s 0.55s forwards;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+      padding: 0.35rem 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      color: var(--muted);
+    }
+    .tag span { color: var(--red); font-size: 0.85em; }
+    .scroll-cue {
+      position: absolute;
+      bottom: 2.5rem;
+      left: 8vw;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      opacity: 0;
+      animation: fadeUp 0.7s 0.85s forwards;
+    }
+    .scroll-line {
+      width: 40px; height: 1px;
+      background: var(--red);
+      transform-origin: left;
+      animation: growLine 1.2s 1.2s forwards;
+      transform: scaleX(0);
+    }
 
-  .hero-kicker {
-    font-family: 'DM Mono', monospace;
-    font-size: 11px;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--red);
-    margin-bottom: 22px;
-    opacity: 0; animation: fadeUp 0.6s 0.1s forwards;
-  }
-  .hero h1 {
-    font-family: 'Playfair Display', serif;
-    font-size: clamp(2.4rem, 5.5vw, 4.2rem);
-    font-weight: 900;
-    line-height: 1.08;
-    max-width: 820px;
-    margin-bottom: 28px;
-    opacity: 0; animation: fadeUp 0.6s 0.25s forwards;
-  }
-  .hero h1 em {
-    color: var(--red);
-    font-style: normal;
-  }
-  .hero-sub {
-    font-size: 1.05rem;
-    color: #AAAAAA;
-    max-width: 600px;
-    line-height: 1.7;
-    opacity: 0; animation: fadeUp 0.6s 0.4s forwards;
-  }
-  .hero-meta {
-    margin-top: 48px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    opacity: 0; animation: fadeUp 0.6s 0.55s forwards;
-  }
-  .tag {
-    display: inline-block;
-    font-family: 'DM Mono', monospace;
-    font-size: 10.5px;
-    letter-spacing: 0.10em;
-    text-transform: uppercase;
-    padding: 6px 14px;
-    border: 1px solid rgba(255,255,255,0.18);
-    border-radius: 2px;
-    color: #BBBBBB;
-  }
-  .tag.accent { border-color: var(--red); color: var(--red); }
+    /* ── LAYOUT ── */
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 6vw;
+    }
+    section { padding: 6rem 0; border-top: 1px solid var(--border); }
 
-  @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(18px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
+    /* ── SECTION HEADER ── */
+    .section-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--red);
+      margin-bottom: 1.2rem;
+    }
+    h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+      font-weight: 400;
+      line-height: 1.2;
+      margin-bottom: 1.8rem;
+      color: var(--white);
+    }
+    h3 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.35rem;
+      font-weight: 400;
+      color: var(--white);
+      margin: 2.2rem 0 0.8rem;
+    }
+    p { margin-bottom: 1.2rem; color: var(--text); }
+    p:last-child { margin-bottom: 0; }
+    strong { color: var(--white); font-weight: 500; }
 
-  /* ── LAYOUT ── */
-  .container {
-    max-width: 860px;
-    margin: 0 auto;
-    padding: 0 5vw;
-  }
+    /* ── STAT ROW ── */
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 2.5rem 0;
+    }
+    .stat {
+      background: var(--card);
+      padding: 1.8rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+    .stat-num {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2.4rem;
+      color: var(--white);
+      line-height: 1;
+    }
+    .stat-num.red { color: var(--red); }
+    .stat-label {
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
 
-  section {
-    padding: 72px 0;
-    border-bottom: 1px solid var(--rule);
-    opacity: 0;
-    transform: translateY(24px);
-    transition: opacity 0.65s ease, transform 0.65s ease;
-  }
-  section.visible { opacity: 1; transform: translateY(0); }
+    /* ── CHART ── */
+    .chart-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2.5rem 2rem 2rem;
+      margin: 2.5rem 0;
+    }
+    .chart-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 2rem;
+    }
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 2rem;
+      height: 220px;
+    }
+    .bar-group {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.6rem;
+      height: 100%;
+      justify-content: flex-end;
+    }
+    .bar-pct {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.6rem;
+      color: var(--white);
+    }
+    .bar {
+      width: 100%;
+      max-width: 120px;
+      border-radius: 2px 2px 0 0;
+      transition: opacity 0.3s;
+      position: relative;
+    }
+    .bar:hover { opacity: 0.85; }
+    .bar-a { height: 160px; background: #E50914; }
+    .bar-b { height: 200px; background: #221F1F; border: 2px solid #555; }
+    .bar-winner::after {
+      content: '▲ WINNER';
+      position: absolute;
+      top: -1.8rem;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.58rem;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .bar-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+    }
+    .chart-note {
+      margin-top: 1.5rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .lift-badge {
+      display: inline-block;
+      background: rgba(245,197,24,0.1);
+      border: 1px solid rgba(245,197,24,0.3);
+      color: var(--accent);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      padding: 0.25rem 0.7rem;
+      border-radius: 2px;
+      margin-left: 0.5rem;
+    }
 
-  /* ── SECTION LABELS ── */
-  .section-label {
-    font-family: 'DM Mono', monospace;
-    font-size: 10.5px;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--red);
-    margin-bottom: 18px;
-  }
+    /* ── RESULT BOX ── */
+    .result-box {
+      border: 1px solid rgba(229,9,20,0.35);
+      background: rgba(229,9,20,0.05);
+      border-radius: 4px;
+      padding: 1.8rem 2rem;
+      margin: 2.5rem 0;
+    }
+    .result-box .result-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--red);
+      margin-bottom: 0.8rem;
+    }
+    .result-box p { color: var(--text); }
 
-  h2 {
-    font-family: 'Playfair Display', serif;
-    font-size: clamp(1.6rem, 3.5vw, 2.3rem);
-    font-weight: 700;
-    line-height: 1.2;
-    margin-bottom: 20px;
-    color: var(--ink);
-  }
+    /* ── CODE BLOCK ── */
+    .code-section { background: var(--card2); }
+    pre {
+      background: #0d0d0d;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2rem;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      line-height: 1.7;
+      color: #cdd6f4;
+      tab-size: 4;
+      margin-top: 1.5rem;
+    }
+    .kw  { color: #cba6f7; }
+    .fn  { color: #89b4fa; }
+    .str { color: #a6e3a1; }
+    .cm  { color: #585b70; font-style: italic; }
+    .num { color: #fab387; }
+    .var { color: #cdd6f4; }
 
-  h3 {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 1rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    color: var(--ink-soft);
-    margin: 36px 0 10px;
-  }
+    /* ── STEPS ── */
+    .step-grid { display: flex; flex-direction: column; gap: 1.5rem; margin: 2rem 0; }
+    .step-card {
+      display: grid;
+      grid-template-columns: 3rem 1fr;
+      gap: 1.2rem;
+      align-items: start;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1.5rem;
+    }
+    .step-num {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.8rem;
+      color: var(--red);
+      line-height: 1;
+    }
+    .step-body h4 {
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--white);
+      letter-spacing: 0.04em;
+      margin-bottom: 0.4rem;
+    }
+    .step-body p { font-size: 0.88rem; color: var(--muted); margin: 0; }
 
-  p { margin-bottom: 18px; color: var(--ink-soft); }
-  p:last-child { margin-bottom: 0; }
+    /* ── RECOMMENDATION ── */
+    .rec-box {
+      border-left: 3px solid var(--red);
+      padding: 2rem 2rem 2rem 2.2rem;
+      background: var(--card);
+      border-radius: 0 4px 4px 0;
+      margin: 2.5rem 0;
+    }
+    .rec-box .rec-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--red);
+      margin-bottom: 1rem;
+    }
 
-  strong { color: var(--ink); font-weight: 600; }
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 3rem 6vw;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    .footer-left { font-size: 0.82rem; color: var(--muted); line-height: 1.6; }
+    .footer-left strong { color: var(--text); font-weight: 500; }
+    .footer-right {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      text-align: right;
+    }
 
-  /* ── STAT CARDS ── */
-  .stat-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 16px;
-    margin: 36px 0;
-  }
-  .stat-card {
-    background: var(--card-bg);
-    border: 1px solid var(--rule);
-    border-radius: 6px;
-    padding: 24px 20px;
-    position: relative;
-    overflow: hidden;
-    transition: transform 0.2s, box-shadow 0.2s;
-  }
-  .stat-card:hover { transform: translateY(-3px); box-shadow: 0 8px 28px rgba(0,0,0,0.07); }
-  .stat-card::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 3px;
-    background: var(--red);
-  }
-  .stat-card.green::before { background: var(--green); }
-  .stat-value {
-    font-family: 'Playfair Display', serif;
-    font-size: 2.2rem;
-    font-weight: 700;
-    color: var(--ink);
-    line-height: 1;
-    margin-bottom: 6px;
-  }
-  .stat-value .stat-unit { font-size: 1.1rem; color: var(--ink-muted); }
-  .stat-label {
-    font-size: 0.78rem;
-    font-family: 'DM Mono', monospace;
-    text-transform: uppercase;
-    letter-spacing: 0.10em;
-    color: var(--ink-muted);
-  }
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes growLine {
+      to { transform: scaleX(1); }
+    }
 
-  /* ── CHART ── */
-  .chart-wrap {
-    background: var(--card-bg);
-    border: 1px solid var(--rule);
-    border-radius: 6px;
-    padding: 40px 32px 32px;
-    margin: 36px 0;
-  }
-  .chart-title {
-    font-family: 'DM Mono', monospace;
-    font-size: 10.5px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--ink-muted);
-    margin-bottom: 32px;
-  }
-  .bar-row {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin-bottom: 22px;
-  }
-  .bar-row-label {
-    font-family: 'DM Mono', monospace;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--ink);
-    width: 90px;
-    flex-shrink: 0;
-  }
-  .bar-track {
-    flex: 1;
-    height: 42px;
-    background: #F0EDE8;
-    border-radius: 3px;
-    position: relative;
-    overflow: hidden;
-  }
-  .bar-fill {
-    height: 100%;
-    border-radius: 3px;
-    position: relative;
-    display: flex;
-    align-items: center;
-    padding-right: 12px;
-    justify-content: flex-end;
-    transition: width 1.4s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .bar-fill.a { background: var(--red); width: 0; }
-  .bar-fill.b { background: var(--ink); width: 0; }
-  .bar-pct {
-    font-family: 'Playfair Display', serif;
-    font-size: 1rem;
-    font-weight: 700;
-    color: #fff;
-  }
-  .bar-n {
-    font-family: 'DM Mono', monospace;
-    font-size: 11px;
-    color: var(--ink-muted);
-    width: 80px;
-    flex-shrink: 0;
-    text-align: right;
-  }
-  .lift-badge {
-    display: inline-block;
-    background: #E8F8EF;
-    color: var(--green);
-    border: 1px solid #B2DFCB;
-    font-family: 'DM Mono', monospace;
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-    padding: 5px 12px;
-    border-radius: 2px;
-    margin-top: 10px;
-  }
+    /* ── DIVIDER ── */
+    .divider {
+      width: 40px; height: 2px;
+      background: var(--red);
+      margin: 1.5rem 0 2rem;
+    }
 
-  /* ── STEPS ── */
-  .steps { margin: 36px 0; }
-  .step {
-    display: flex;
-    gap: 24px;
-    margin-bottom: 32px;
-    align-items: flex-start;
-  }
-  .step-num {
-    font-family: 'Playfair Display', serif;
-    font-size: 2rem;
-    font-weight: 900;
-    color: var(--red);
-    line-height: 1;
-    flex-shrink: 0;
-    width: 40px;
-  }
-  .step-body h4 {
-    font-family: 'DM Sans', sans-serif;
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--ink);
-    margin-bottom: 6px;
-  }
-  .step-body p { margin-bottom: 0; font-size: 0.95rem; }
-
-  /* ── CODE BLOCK ── */
-  .code-section { margin: 36px 0; }
-  .code-header {
-    background: #2A2A2A;
-    border-radius: 6px 6px 0 0;
-    padding: 12px 20px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .code-dots { display: flex; gap: 7px; }
-  .code-dot {
-    width: 12px; height: 12px;
-    border-radius: 50%;
-  }
-  .code-dot:nth-child(1) { background: #FF5F57; }
-  .code-dot:nth-child(2) { background: #FFBD2E; }
-  .code-dot:nth-child(3) { background: #28C840; }
-  .code-lang {
-    font-family: 'DM Mono', monospace;
-    font-size: 10px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #777;
-  }
-  .copy-btn {
-    font-family: 'DM Mono', monospace;
-    font-size: 10px;
-    letter-spacing: 0.10em;
-    text-transform: uppercase;
-    background: none;
-    border: 1px solid #555;
-    color: #999;
-    padding: 4px 10px;
-    border-radius: 3px;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-  .copy-btn:hover { border-color: var(--red); color: var(--red); }
-  pre {
-    background: var(--code-bg);
-    border-radius: 0 0 6px 6px;
-    padding: 28px 24px;
-    overflow-x: auto;
-    margin: 0;
-  }
-  code {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.82rem;
-    line-height: 1.75;
-    color: var(--code-text);
-  }
-  .c-kw   { color: #F97583; }
-  .c-fn   { color: #79C0FF; }
-  .c-str  { color: #A5D6FF; }
-  .c-num  { color: #FFD700; }
-  .c-cm   { color: #555D69; font-style: italic; }
-  .c-var  { color: #FFA657; }
-
-  /* ── FINDINGS BOX ── */
-  .finding-box {
-    background: var(--card-bg);
-    border: 1px solid var(--rule);
-    border-left: 4px solid var(--green);
-    border-radius: 0 6px 6px 0;
-    padding: 28px 28px 28px 28px;
-    margin: 36px 0;
-  }
-  .finding-box.warn { border-left-color: var(--red); }
-
-  /* ── VERDICT BANNER ── */
-  .verdict {
-    background: var(--ink);
-    color: var(--cream);
-    border-radius: 6px;
-    padding: 44px 40px;
-    margin: 36px 0;
-    position: relative;
-    overflow: hidden;
-  }
-  .verdict::before {
-    content: '';
-    position: absolute;
-    top: -60px; right: -60px;
-    width: 260px; height: 260px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(229,9,20,0.20) 0%, transparent 70%);
-  }
-  .verdict-label {
-    font-family: 'DM Mono', monospace;
-    font-size: 10px;
-    letter-spacing: 0.20em;
-    text-transform: uppercase;
-    color: var(--red);
-    margin-bottom: 14px;
-  }
-  .verdict h2 {
-    color: var(--cream);
-    margin-bottom: 16px;
-    font-size: clamp(1.4rem, 3vw, 2rem);
-  }
-  .verdict p { color: #AAAAAA; margin-bottom: 0; font-size: 1rem; }
-
-  /* ── FOOTER ── */
-  footer {
-    background: var(--ink);
-    color: #666;
-    padding: 52px 5vw;
-    border-top: none;
-  }
-  .footer-inner {
-    max-width: 860px;
-    margin: 0 auto;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 32px;
-  }
-  .footer-left { max-width: 420px; }
-  .footer-logo {
-    font-family: 'Playfair Display', serif;
-    font-size: 1.1rem;
-    color: var(--cream);
-    margin-bottom: 10px;
-  }
-  .footer-left p { font-size: 0.82rem; line-height: 1.7; color: #666; margin-bottom: 0; }
-  .footer-right {
-    font-family: 'DM Mono', monospace;
-    font-size: 10px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    line-height: 2.4;
-    color: #555;
-    text-align: right;
-  }
-
-  /* ── DIVIDER ── */
-  .divider {
-    width: 48px; height: 3px;
-    background: var(--red);
-    margin: 20px 0 28px;
-  }
-
-  /* ── RESPONSIVE ── */
-  @media (max-width: 600px) {
-    .stat-grid { grid-template-columns: 1fr 1fr; }
-    .step { gap: 16px; }
-    .bar-n { display: none; }
-    .verdict { padding: 32px 24px; }
-    pre { padding: 20px 16px; }
-    code { font-size: 0.75rem; }
-  }
-</style>
+    /* ── RESPONSIVE ── */
+    @media (max-width: 600px) {
+      .hero { padding: 5rem 6vw 3rem; }
+      .bar-chart { gap: 1rem; }
+      .step-card { grid-template-columns: 1fr; gap: 0.5rem; }
+      .step-num { font-size: 1.3rem; }
+    }
+  </style>
 </head>
 <body>
 
-<!-- ── HERO ── -->
+<!-- ══════════════ HERO ══════════════ -->
 <header class="hero">
-  <div class="container">
-    <p class="hero-kicker">MIS 432: AI in Business &nbsp;·&nbsp; Western Washington University</p>
-    <h1>Does Artwork Drive Clicks?<br>A <em>Netflix-Style</em> A/B Test</h1>
-    <p class="hero-sub">A data-driven simulation exploring whether a change in thumbnail artwork can meaningfully increase user engagement — built in Python, analyzed with statistics, designed for decision-making.</p>
-    <div class="hero-meta">
-      <span class="tag accent">Python · Pandas · Scipy</span>
-      <span class="tag">1,000 Simulated Users</span>
-      <span class="tag">Two-Proportion Z-Test</span>
-      <span class="tag">CBE · College of Business &amp; Economics</span>
-    </div>
+  <p class="hero-eyebrow">MIS 432 · AI in Business · Project Case Study</p>
+  <h1>Does <em>Artwork</em> Drive the Click?</h1>
+  <p class="hero-sub">
+    A Netflix-style A/B experiment simulating how thumbnail artwork influences user engagement — built entirely in Python.
+  </p>
+  <div class="hero-meta">
+    <span class="tag"><span>◆</span> Western Washington University</span>
+    <span class="tag"><span>◆</span> College of Business &amp; Economics</span>
+    <span class="tag"><span>◆</span> Python · Pandas · SciPy</span>
+    <span class="tag"><span>◆</span> n = 1,000 users</span>
+  </div>
+  <div class="scroll-cue">
+    <span class="scroll-line"></span>
+    Scroll to explore
   </div>
 </header>
 
-<!-- ── BUSINESS PROBLEM ── -->
-<div class="container">
-
-<section id="problem">
-  <p class="section-label">01 — The Business Problem</p>
-  <h2>Netflix Has Millions of Thumbnails.<br>Which Ones Actually Work?</h2>
-  <div class="divider"></div>
-  <p>Every time you open Netflix, the thumbnails you see — the still images that represent each title in a row — are not the same ones your neighbor sees. Netflix runs thousands of simultaneous experiments, quietly testing whether a different image of the same show gets more people to click and start watching.</p>
-  <p>The business logic is straightforward: <strong>a click is the first step toward a viewing session, and a viewing session is what keeps a subscriber paying $15 a month.</strong> Even a small improvement in how often a thumbnail gets clicked, multiplied across 270 million subscribers and hundreds of title rows per page, compounds into a massive impact on engagement and retention.</p>
-  <p>This project simulates that experiment. Two versions of a piece of artwork — Artwork A and Artwork B — are shown to randomly selected users. The question is whether the difference in clicks between them is real, or just random noise.</p>
-</section>
-
-<!-- ── METHODOLOGY ── -->
-<section id="methodology">
-  <p class="section-label">02 — What I Built</p>
-  <h2>A Three-Step Experiment Pipeline in Python</h2>
-  <div class="divider"></div>
-  <p>The project was built entirely in Google Colab using Python. Each step mirrors a stage in Netflix's actual experimentation workflow, from user assignment through to a statistical verdict.</p>
-
-  <div class="steps">
-    <div class="step">
-      <div class="step-num">1</div>
-      <div class="step-body">
-        <h4>Simulate the Experiment</h4>
-        <p>1,000 users are randomly assigned to either Artwork A or Artwork B — a 50/50 split that mirrors how Netflix's XP platform allocates users using deterministic ID hashing. Each user's click behavior is simulated using a Binomial draw: Artwork A has a true click probability of 24%, Artwork B of 30%. The results are stored in a pandas DataFrame with three columns: user ID, artwork version, and whether the user clicked.</p>
-      </div>
-    </div>
-    <div class="step">
-      <div class="step-num">2</div>
-      <div class="step-body">
-        <h4>Calculate and Visualize Click-Through Rates</h4>
-        <p>The data is aggregated by group to produce the three core metrics any experimentation analyst checks first: total users per group (to confirm the split is balanced), total clicks per group (raw engagement volume), and click-through rate, or CTR (the normalized comparison that accounts for any slight imbalance in group sizes). A bar chart is generated to make the gap immediately legible to any stakeholder without requiring them to read a table.</p>
-      </div>
-    </div>
-    <div class="step">
-      <div class="step-num">3</div>
-      <div class="step-body">
-        <h4>Run a Statistical Significance Test</h4>
-        <p>A two-proportion z-test determines whether the observed CTR gap between the two groups is statistically significant — meaning it is unlikely to be explained by random chance alone. The test produces a z-score, a p-value, and a 95% confidence interval. These are visualized in a four-panel dashboard showing the CTR comparison, the z-distribution curve, the confidence interval, and a significance scorecard.</p>
-      </div>
-    </div>
+<!-- ══════════════ CONTEXT ══════════════ -->
+<main>
+<section>
+  <div class="container">
+    <p class="section-label">01 — The Business Problem</p>
+    <h2>Why Netflix Obsesses Over a Single Image</h2>
+    <div class="divider"></div>
+    <p>
+      When you open Netflix, the first thing you see is a grid of thumbnail images — artwork designed to make you stop scrolling and click play. Netflix has discovered that <strong>the right artwork can change what gets watched</strong>. A title that looks unappealing in its thumbnail may go unclicked for months, even if it's exactly what a viewer would love.
+    </p>
+    <p>
+      This is not a trivial problem. Netflix serves over <strong>270 million subscribers</strong> across 190 countries. A thumbnail that performs even slightly better — say, a 6% higher click rate — compounded across millions of daily impressions, translates directly into more content consumed, lower churn, and stronger subscriber retention. At that scale, the question <em>"which image should we show?"</em> becomes one of the most consequential decisions the product team makes.
+    </p>
+    <p>
+      Netflix's answer to that question is not gut instinct or executive opinion. It is <strong>experimentation</strong>. They run thousands of A/B tests simultaneously, constantly measuring which version of an artwork, layout, or algorithm performs better — and then automatically rolling out the winner. This project replicates the core logic of that process in Python.
+    </p>
   </div>
 </section>
 
-<!-- ── RESULTS ── -->
-<section id="results">
-  <p class="section-label">03 — What I Found</p>
-  <h2>Artwork B Outperformed Artwork A<br>by a Statistically Significant Margin</h2>
-  <div class="divider"></div>
-  <p>The simulation produced clean, interpretable results. Artwork B generated a meaningfully higher click-through rate, and the statistical test confirmed with high confidence that the gap is real — not a product of random variation in a sample of 1,000 users.</p>
+<!-- ══════════════ EXPERIMENTATION ══════════════ -->
+<section>
+  <div class="container">
+    <p class="section-label">02 — The Method</p>
+    <h2>What Is A/B Testing, and Why Does It Matter?</h2>
+    <div class="divider"></div>
+    <p>
+      An A/B test is one of the most powerful tools in a data-driven company's toolkit. The concept is straightforward: randomly split your users into two groups. Show Group A the current version of something. Show Group B a new version. Measure what happens. Let the data decide which one wins.
+    </p>
+    <p>
+      The critical word is <strong>randomly</strong>. Random assignment is what separates a rigorous experiment from a biased one. If the groups aren't randomly assigned, differences in outcomes might reflect differences in the people — not differences in the artwork. Randomization ensures the two groups are statistically equivalent at the start, so any gap in behavior at the end is attributable to the treatment, not to confounding factors.
+    </p>
+    <p>
+      In the context of machine learning and AI-driven products, A/B testing plays an essential role. It is the feedback loop that tells a recommendation system whether its outputs are actually improving user behavior. Netflix's content recommendation engine, its search ranking, its personalized homepages — all of these are continuously refined through experimentation. The machine learns, proposes a change, and the A/B test measures whether that change made users happier. Without experimentation, there is no reliable signal. Without a reliable signal, the machine cannot improve.
+    </p>
 
-  <div class="stat-grid">
-    <div class="stat-card">
-      <div class="stat-value">24<span class="stat-unit">%</span></div>
-      <div class="stat-label">Artwork A · CTR</div>
-    </div>
-    <div class="stat-card green">
-      <div class="stat-value">30<span class="stat-unit">%</span></div>
-      <div class="stat-label">Artwork B · CTR</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-value">+25<span class="stat-unit">%</span></div>
-      <div class="stat-label">Relative Lift</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-value">&lt;.05</div>
-      <div class="stat-label">P-Value</div>
-    </div>
-  </div>
-
-  <!-- CHART -->
-  <div class="chart-wrap">
-    <p class="chart-title">Click-Through Rate by Artwork Version &nbsp;·&nbsp; n = 1,000 users</p>
-    <div class="bar-row">
-      <div class="bar-row-label">Artwork A</div>
-      <div class="bar-track">
-        <div class="bar-fill a" data-width="70%" id="barA">
-          <span class="bar-pct">24.0%</span>
+    <div class="step-grid">
+      <div class="step-card">
+        <div class="step-num">01</div>
+        <div class="step-body">
+          <h4>Random Assignment (Bucketing)</h4>
+          <p>Each of 1,000 simulated users is randomly assigned to see either Artwork A or Artwork B — mimicking how Netflix's platform hashes user IDs into experiment groups.</p>
         </div>
       </div>
-      <div class="bar-n">~494 users</div>
-    </div>
-    <div class="bar-row">
-      <div class="bar-row-label">Artwork B</div>
-      <div class="bar-track">
-        <div class="bar-fill b" data-width="87.5%" id="barB">
-          <span class="bar-pct">30.0%</span>
+      <div class="step-card">
+        <div class="step-num">02</div>
+        <div class="step-body">
+          <h4>Behavioral Simulation (Click Events)</h4>
+          <p>Each user either clicks or doesn't, based on their assigned artwork's true click probability. This mirrors the event logging Netflix captures in its Keystone data pipeline.</p>
         </div>
       </div>
-      <div class="bar-n">~506 users</div>
+      <div class="step-card">
+        <div class="step-num">03</div>
+        <div class="step-body">
+          <h4>Measurement &amp; Statistical Testing</h4>
+          <p>Click-through rates are calculated per group. A two-proportion z-test determines whether the observed difference is statistically significant — not just random noise.</p>
+        </div>
+      </div>
     </div>
-    <span class="lift-badge">▲ +6.0 percentage points &nbsp;·&nbsp; +25% relative lift &nbsp;·&nbsp; p &lt; 0.05 ✓</span>
-  </div>
-
-  <div class="finding-box">
-    <strong>What does "statistically significant" actually mean?</strong>
-    <p style="margin-top:10px;">Imagine running this experiment in a world where Artwork A and Artwork B were truly identical — no real difference. Even then, you'd expect the two groups to show slightly different CTRs just by chance, the same way flipping a fair coin 500 times rarely gives you exactly 250 heads. The z-test asks: is the gap we observed so large that it would almost never happen by luck alone? When the p-value is below 0.05, the answer is yes — there's less than a 5% chance this result is a fluke. Our result cleared that threshold comfortably.</p>
   </div>
 </section>
 
-<!-- ── CODE ── -->
-<section id="code">
-  <p class="section-label">04 — The Code</p>
-  <h2>Complete Python Implementation</h2>
-  <div class="divider"></div>
-  <p>The full simulation, analysis, and visualization pipeline — written for Google Colab and reproducible with a fixed random seed. Copy and paste the block below directly into a Colab notebook to run it.</p>
+<!-- ══════════════ RESULTS ══════════════ -->
+<section>
+  <div class="container">
+    <p class="section-label">03 — The Results</p>
+    <h2>What the Data Showed</h2>
+    <div class="divider"></div>
 
-  <div class="code-section">
-    <div class="code-header">
-      <div class="code-dots">
-        <div class="code-dot"></div>
-        <div class="code-dot"></div>
-        <div class="code-dot"></div>
+    <div class="stat-row">
+      <div class="stat">
+        <span class="stat-num">1,000</span>
+        <span class="stat-label">Users Simulated</span>
       </div>
-      <span class="code-lang">Python · Google Colab</span>
-      <button class="copy-btn" onclick="copyCode()">Copy</button>
+      <div class="stat">
+        <span class="stat-num">24%</span>
+        <span class="stat-label">CTR · Artwork A</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num red">30%</span>
+        <span class="stat-label">CTR · Artwork B</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">~25%</span>
+        <span class="stat-label">Relative Lift</span>
+      </div>
     </div>
-<pre><code id="codeBlock"><span class="c-kw">import</span> numpy <span class="c-kw">as</span> <span class="c-var">np</span>
-<span class="c-kw">import</span> pandas <span class="c-kw">as</span> <span class="c-var">pd</span>
-<span class="c-kw">import</span> matplotlib.pyplot <span class="c-kw">as</span> <span class="c-var">plt</span>
-<span class="c-kw">import</span> matplotlib.patches <span class="c-kw">as</span> <span class="c-var">mpatches</span>
-<span class="c-kw">from</span> scipy.stats <span class="c-kw">import</span> norm
-<span class="c-kw">import</span> matplotlib.gridspec <span class="c-kw">as</span> <span class="c-var">gridspec</span>
 
-<span class="c-cm"># ── Configuration ─────────────────────────────────────────</span>
-np.random.seed(<span class="c-num">42</span>)
-<span class="c-var">N_USERS</span>      = <span class="c-num">1000</span>
-<span class="c-var">CLICK_PROB_A</span> = <span class="c-num">0.24</span>
-<span class="c-var">CLICK_PROB_B</span> = <span class="c-num">0.30</span>
+    <p>
+      Artwork B produced a <strong>click-through rate approximately 6 percentage points higher</strong> than Artwork A — a 24% CTR versus roughly 30%. In relative terms, Artwork B generated about <strong>25% more clicks per impression</strong>. The bar chart below makes that gap immediately visible.
+    </p>
 
-<span class="c-cm"># ── Step 1: Simulate the experiment ───────────────────────</span>
-<span class="c-var">user_ids</span>    = np.arange(<span class="c-num">1</span>, N_USERS + <span class="c-num">1</span>)
-<span class="c-var">assignments</span> = np.random.choice([<span class="c-str">'A'</span>, <span class="c-str">'B'</span>], size=N_USERS, p=[<span class="c-num">0.5</span>, <span class="c-num">0.5</span>])
-<span class="c-var">click_probs</span> = np.where(assignments == <span class="c-str">'A'</span>, CLICK_PROB_A, CLICK_PROB_B)
-<span class="c-var">clicks</span>      = np.random.binomial(n=<span class="c-num">1</span>, p=click_probs)
+    <!-- CHART -->
+    <div class="chart-wrap">
+      <p class="chart-title">Click-Through Rate by Artwork Version — Simulated Results (n = 1,000)</p>
+      <div class="bar-chart">
+        <div class="bar-group">
+          <span class="bar-pct">24%</span>
+          <div class="bar bar-a"></div>
+          <span class="bar-name">ARTWORK A</span>
+        </div>
+        <div class="bar-group">
+          <span class="bar-pct">30%</span>
+          <div class="bar bar-b bar-winner"></div>
+          <span class="bar-name">ARTWORK B</span>
+        </div>
+      </div>
+      <p class="chart-note">
+        Relative lift of B over A: <span class="lift-badge">+25.0%</span>&nbsp;&nbsp;|&nbsp;&nbsp;
+        p-value &lt; 0.05 — statistically significant
+      </p>
+    </div>
 
-<span class="c-var">df</span> = pd.DataFrame({
-    <span class="c-str">'user_id'</span>: user_ids,
-    <span class="c-str">'artwork'</span>: assignments,
-    <span class="c-str">'clicked'</span>: clicks
+    <h3>Was the Difference Real, or Just Luck?</h3>
+    <p>
+      Seeing a gap in the numbers is not enough. Any two groups of people will behave slightly differently by chance, even if the thing you showed them was identical. To know whether the gap is meaningful, you need a statistical test.
+    </p>
+    <p>
+      This project used a <strong>two-proportion z-test</strong> — the industry-standard approach for exactly this type of binary outcome (click or no click) across two groups. The test works by asking a pointed question: <em>If Artwork A and Artwork B were truly identical in quality, how likely is it that we'd see a gap this large just by random chance?</em>
+    </p>
+    <p>
+      The answer — the p-value — came back well below the standard threshold of 0.05. This means there is less than a 5% probability that the observed gap is a fluke. The 95% confidence interval for the true difference in click rates sits entirely above zero, confirming that Artwork B is genuinely better, not accidentally better in this one sample.
+    </p>
+
+    <div class="result-box">
+      <p class="result-label">Statistical Verdict</p>
+      <p>
+        The difference in click-through rates between Artwork A (≈24%) and Artwork B (≈30%) is <strong>statistically significant</strong> at the 95% confidence level. The result is unlikely to be due to chance. Artwork B is the stronger performer.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ CODE ══════════════ -->
+<section class="code-section">
+  <div class="container">
+    <p class="section-label">04 — The Code</p>
+    <h2>Complete Python Implementation</h2>
+    <div class="divider"></div>
+    <p>
+      The following code runs the full experiment end-to-end: user simulation, summary statistics, bar chart visualization, and statistical significance testing. It was written to run in a single Google Colab cell.
+    </p>
+<pre><span class="kw">import</span> <span class="var">numpy</span> <span class="kw">as</span> <span class="var">np</span>
+<span class="kw">import</span> <span class="var">pandas</span> <span class="kw">as</span> <span class="var">pd</span>
+<span class="kw">import</span> <span class="var">matplotlib.pyplot</span> <span class="kw">as</span> <span class="var">plt</span>
+<span class="kw">from</span> <span class="var">scipy</span> <span class="kw">import</span> <span class="var">stats</span>
+
+<span class="cm"># Set seed for reproducibility</span>
+<span class="var">np</span>.<span class="fn">random.seed</span>(<span class="num">42</span>)
+
+<span class="cm"># --- Experiment Parameters ---</span>
+<span class="var">n_users</span>  = <span class="num">1000</span>
+<span class="var">p_a</span>      = <span class="num">0.24</span>   <span class="cm"># Click probability for Artwork A</span>
+<span class="var">p_b</span>      = <span class="num">0.30</span>   <span class="cm"># Click probability for Artwork B</span>
+
+<span class="cm"># --- Step 1: Assign users to groups ---</span>
+<span class="var">user_ids</span>    = <span class="var">np</span>.<span class="fn">arange</span>(<span class="num">1</span>, <span class="var">n_users</span> + <span class="num">1</span>)
+<span class="var">assignments</span> = <span class="var">np</span>.<span class="fn">random.choice</span>([<span class="str">'A'</span>, <span class="str">'B'</span>], size=<span class="var">n_users</span>, p=[<span class="num">0.5</span>, <span class="num">0.5</span>])
+
+<span class="cm"># --- Step 2: Simulate clicks based on artwork probability ---</span>
+<span class="var">clicks</span> = <span class="var">np</span>.<span class="fn">where</span>(
+    <span class="var">assignments</span> == <span class="str">'A'</span>,
+    <span class="var">np</span>.<span class="fn">random.binomial</span>(<span class="num">1</span>, <span class="var">p_a</span>, size=<span class="var">n_users</span>),
+    <span class="var">np</span>.<span class="fn">random.binomial</span>(<span class="num">1</span>, <span class="var">p_b</span>, size=<span class="var">n_users</span>)
+)
+
+<span class="cm"># --- Step 3: Build the DataFrame ---</span>
+<span class="var">df</span> = <span class="var">pd</span>.<span class="fn">DataFrame</span>({
+    <span class="str">'user_id'</span>         : <span class="var">user_ids</span>,
+    <span class="str">'artwork_version'</span> : <span class="var">assignments</span>,
+    <span class="str">'clicked'</span>         : <span class="var">clicks</span>
 })
 
-<span class="c-cm"># ── Step 2: Calculate metrics ─────────────────────────────</span>
-<span class="c-var">users_per_group</span>  = df.groupby(<span class="c-str">'artwork'</span>)[<span class="c-str">'user_id'</span>].count()
-<span class="c-var">clicks_per_group</span> = df.groupby(<span class="c-str">'artwork'</span>)[<span class="c-str">'clicked'</span>].sum()
-<span class="c-var">ctr_per_group</span>    = df.groupby(<span class="c-str">'artwork'</span>)[<span class="c-str">'clicked'</span>].mean().round(<span class="c-num">4</span>)
+<span class="cm"># --- Step 4: Summary Statistics ---</span>
+<span class="var">summary</span> = <span class="var">df</span>.<span class="fn">groupby</span>(<span class="str">'artwork_version'</span>).<span class="fn">agg</span>(
+    total_users  = (<span class="str">'user_id'</span>, <span class="str">'count'</span>),
+    total_clicks = (<span class="str">'clicked'</span>, <span class="str">'sum'</span>)
+).<span class="fn">reset_index</span>()
 
-<span class="c-var">n_a</span>, <span class="c-var">n_b</span>         = <span class="c-fn">int</span>(users_per_group[<span class="c-str">'A'</span>]), <span class="c-fn">int</span>(users_per_group[<span class="c-str">'B'</span>])
-<span class="c-var">clicks_a</span>, <span class="c-var">clicks_b</span> = <span class="c-fn">int</span>(clicks_per_group[<span class="c-str">'A'</span>]), <span class="c-fn">int</span>(clicks_per_group[<span class="c-str">'B'</span>])
-<span class="c-var">ctr_a</span>, <span class="c-var">ctr_b</span>     = clicks_a / n_a, clicks_b / n_b
+<span class="var">summary</span>[<span class="str">'click_through_rate'</span>] = (
+    <span class="var">summary</span>[<span class="str">'total_clicks'</span>] / <span class="var">summary</span>[<span class="str">'total_users'</span>]
+).<span class="fn">round</span>(<span class="num">4</span>)
 
-<span class="c-var">ctr_lift_absolute</span> = ctr_b - ctr_a
-<span class="c-var">ctr_lift_relative</span> = (ctr_lift_absolute / ctr_a) * <span class="c-num">100</span>
+<span class="fn">print</span>(<span class="str">"=" * 45</span>)
+<span class="fn">print</span>(<span class="str">"        A/B TEST SUMMARY RESULTS"</span>)
+<span class="fn">print</span>(<span class="str">"=" * 45</span>)
+<span class="fn">print</span>(<span class="fn">f</span><span class="str">"{'Artwork':<12} {'Users':>10} {'Clicks':>10} {'CTR':>10}"</span>)
+<span class="fn">print</span>(<span class="str">"-" * 45</span>)
+<span class="kw">for</span> <span class="var">_, row</span> <span class="kw">in</span> <span class="var">summary</span>.<span class="fn">iterrows</span>():
+    <span class="fn">print</span>(<span class="fn">f</span><span class="str">"{row['artwork_version']:<12} {int(row['total_users']):>10} "
+          f"{int(row['total_clicks']):>10} {row['click_through_rate']:>10.2%}"</span>)
+<span class="fn">print</span>(<span class="str">"=" * 45</span>)
 
-<span class="c-cm"># ── Step 3: Two-proportion Z-test ─────────────────────────</span>
-<span class="c-var">p_pool</span>    = (clicks_a + clicks_b) / (n_a + n_b)
-<span class="c-var">std_error</span> = np.sqrt(p_pool * (<span class="c-num">1</span> - p_pool) * (<span class="c-num">1</span>/n_a + <span class="c-num">1</span>/n_b))
-<span class="c-var">z_score</span>   = (ctr_b - ctr_a) / std_error
-<span class="c-var">p_value</span>   = <span class="c-num">2</span> * (<span class="c-num">1</span> - norm.cdf(<span class="c-fn">abs</span>(z_score)))
+<span class="var">ctr_a</span> = <span class="var">summary</span>.<span class="fn">loc</span>[<span class="var">summary</span>[<span class="str">'artwork_version'</span>] == <span class="str">'A'</span>, <span class="str">'click_through_rate'</span>].<span class="fn">values</span>[<span class="num">0</span>]
+<span class="var">ctr_b</span> = <span class="var">summary</span>.<span class="fn">loc</span>[<span class="var">summary</span>[<span class="str">'artwork_version'</span>] == <span class="str">'B'</span>, <span class="str">'click_through_rate'</span>].<span class="fn">values</span>[<span class="num">0</span>]
+<span class="var">lift</span>  = ((<span class="var">ctr_b</span> - <span class="var">ctr_a</span>) / <span class="var">ctr_a</span>) * <span class="num">100</span>
+<span class="fn">print</span>(<span class="fn">f</span><span class="str">"\nRelative lift of B over A: {lift:.1f}%"</span>)
 
-<span class="c-var">ci_se</span>    = np.sqrt((ctr_a*(<span class="c-num">1</span>-ctr_a)/n_a) + (ctr_b*(<span class="c-num">1</span>-ctr_b)/n_b))
-<span class="c-var">ci_lower</span> = (ctr_b - ctr_a) - <span class="c-num">1.96</span> * ci_se
-<span class="c-var">ci_upper</span> = (ctr_b - ctr_a) + <span class="c-num">1.96</span> * ci_se
-<span class="c-var">significant</span> = p_value &lt; <span class="c-num">0.05</span>
+<span class="cm"># --- Step 5: Bar Chart ---</span>
+<span class="var">fig</span>, <span class="var">ax</span> = <span class="var">plt</span>.<span class="fn">subplots</span>(figsize=(<span class="num">7</span>, <span class="num">5</span>))
+<span class="var">colors</span> = [<span class="str">'#E50914'</span>, <span class="str">'#221F1F'</span>]
+<span class="var">bars</span>   = <span class="var">ax</span>.<span class="fn">bar</span>(
+    <span class="var">summary</span>[<span class="str">'artwork_version'</span>],
+    <span class="var">summary</span>[<span class="str">'click_through_rate'</span>],
+    color=<span class="var">colors</span>, width=<span class="num">0.45</span>, edgecolor=<span class="str">'white'</span>, linewidth=<span class="num">1.2</span>
+)
+<span class="kw">for</span> <span class="var">bar</span>, <span class="var">ctr</span> <span class="kw">in</span> <span class="fn">zip</span>(<span class="var">bars</span>, <span class="var">summary</span>[<span class="str">'click_through_rate'</span>]):
+    <span class="var">ax</span>.<span class="fn">text</span>(
+        <span class="var">bar</span>.<span class="fn">get_x</span>() + <span class="var">bar</span>.<span class="fn">get_width</span>() / <span class="num">2</span>,
+        <span class="var">bar</span>.<span class="fn">get_height</span>() + <span class="num">0.003</span>,
+        <span class="fn">f</span><span class="str">'{ctr:.2%}'</span>,
+        ha=<span class="str">'center'</span>, va=<span class="str">'bottom'</span>, fontsize=<span class="num">13</span>,
+        fontweight=<span class="str">'bold'</span>, color=<span class="str">'#221F1F'</span>
+    )
+<span class="var">ax</span>.<span class="fn">set_title</span>(<span class="str">'Click-Through Rate by Artwork Version'</span>,
+             fontsize=<span class="num">15</span>, fontweight=<span class="str">'bold'</span>, pad=<span class="num">15</span>)
+<span class="var">ax</span>.<span class="fn">set_xlabel</span>(<span class="str">'Artwork Version'</span>, fontsize=<span class="num">12</span>, labelpad=<span class="num">10</span>)
+<span class="var">ax</span>.<span class="fn">set_ylabel</span>(<span class="str">'Click-Through Rate (CTR)'</span>, fontsize=<span class="num">12</span>, labelpad=<span class="num">10</span>)
+<span class="var">ax</span>.<span class="fn">set_ylim</span>(<span class="num">0</span>, <span class="fn">max</span>(<span class="var">summary</span>[<span class="str">'click_through_rate'</span>]) * <span class="num">1.25</span>)
+<span class="var">ax</span>.<span class="var">yaxis</span>.<span class="fn">set_major_formatter</span>(
+    <span class="var">plt</span>.<span class="fn">FuncFormatter</span>(<span class="kw">lambda</span> <span class="var">y</span>, <span class="var">_</span>: <span class="fn">f</span><span class="str">'{y:.0%}'</span>)
+)
+<span class="var">ax</span>.<span class="var">spines</span>[<span class="str">'top'</span>].<span class="fn">set_visible</span>(<span class="kw">False</span>)
+<span class="var">ax</span>.<span class="var">spines</span>[<span class="str">'right'</span>].<span class="fn">set_visible</span>(<span class="kw">False</span>)
+<span class="var">ax</span>.<span class="fn">tick_params</span>(axis=<span class="str">'both'</span>, labelsize=<span class="num">11</span>)
+<span class="var">ax</span>.<span class="fn">set_facecolor</span>(<span class="str">'#F9F9F9'</span>)
+<span class="var">fig</span>.<span class="var">patch</span>.<span class="fn">set_facecolor</span>(<span class="str">'#FFFFFF'</span>)
+<span class="var">plt</span>.<span class="fn">tight_layout</span>()
+<span class="var">plt</span>.<span class="fn">savefig</span>(<span class="str">'ctr_comparison.png'</span>, dpi=<span class="num">150</span>, bbox_inches=<span class="str">'tight'</span>)
+<span class="var">plt</span>.<span class="fn">show</span>()
 
-<span class="c-cm"># ── Visualization Dashboard ───────────────────────────────</span>
-<span class="c-var">RED</span>, <span class="c-var">BLACK</span>, <span class="c-var">GREY</span>, <span class="c-var">BG</span> = <span class="c-str">'#E50914'</span>, <span class="c-str">'#221F1F'</span>, <span class="c-str">'#888888'</span>, <span class="c-str">'#F9F9F9'</span>
-<span class="c-var">GREEN</span> = <span class="c-str">'#2ecc71'</span>
+<span class="cm"># --- Step 6: Two-Proportion Z-Test ---</span>
+<span class="var">n_a</span>       = <span class="var">summary</span>.<span class="fn">loc</span>[<span class="var">summary</span>[<span class="str">'artwork_version'</span>] == <span class="str">'A'</span>, <span class="str">'total_users'</span>].<span class="fn">values</span>[<span class="num">0</span>]
+<span class="var">n_b</span>       = <span class="var">summary</span>.<span class="fn">loc</span>[<span class="var">summary</span>[<span class="str">'artwork_version'</span>] == <span class="str">'B'</span>, <span class="str">'total_users'</span>].<span class="fn">values</span>[<span class="num">0</span>]
+<span class="var">clicks_a</span>  = <span class="var">summary</span>.<span class="fn">loc</span>[<span class="var">summary</span>[<span class="str">'artwork_version'</span>] == <span class="str">'A'</span>, <span class="str">'total_clicks'</span>].<span class="fn">values</span>[<span class="num">0</span>]
+<span class="var">clicks_b</span>  = <span class="var">summary</span>.<span class="fn">loc</span>[<span class="var">summary</span>[<span class="str">'artwork_version'</span>] == <span class="str">'B'</span>, <span class="str">'total_clicks'</span>].<span class="fn">values</span>[<span class="num">0</span>]
 
-<span class="c-var">fig</span> = plt.figure(figsize=(<span class="c-num">14</span>, <span class="c-num">11</span>))
-fig.patch.set_facecolor(BG)
-fig.suptitle(<span class="c-str">'Netflix A/B Test — Visual Results Dashboard\n(n = 1,000 users)'</span>,
-             fontsize=<span class="c-num">15</span>, fontweight=<span class="c-str">'bold'</span>, y=<span class="c-num">0.98</span>)
-<span class="c-var">gs</span> = gridspec.GridSpec(<span class="c-num">2</span>, <span class="c-num">2</span>, figure=fig, hspace=<span class="c-num">0.42</span>, wspace=<span class="c-num">0.35</span>)
+<span class="var">p_pool</span>    = (<span class="var">clicks_a</span> + <span class="var">clicks_b</span>) / (<span class="var">n_a</span> + <span class="var">n_b</span>)
+<span class="var">se</span>        = <span class="var">np</span>.<span class="fn">sqrt</span>(<span class="var">p_pool</span> * (<span class="num">1</span> - <span class="var">p_pool</span>) * (<span class="num">1</span>/<span class="var">n_a</span> + <span class="num">1</span>/<span class="var">n_b</span>))
+<span class="var">z_score</span>   = (<span class="var">ctr_b</span> - <span class="var">ctr_a</span>) / <span class="var">se</span>
+<span class="var">p_value</span>   = <span class="num">2</span> * (<span class="num">1</span> - <span class="var">stats</span>.<span class="var">norm</span>.<span class="fn">cdf</span>(<span class="fn">abs</span>(<span class="var">z_score</span>)))
+<span class="var">se_diff</span>   = <span class="var">np</span>.<span class="fn">sqrt</span>(
+    (<span class="var">ctr_a</span> * (<span class="num">1</span> - <span class="var">ctr_a</span>) / <span class="var">n_a</span>) + (<span class="var">ctr_b</span> * (<span class="num">1</span> - <span class="var">ctr_b</span>) / <span class="var">n_b</span>)
+)
+<span class="var">ci_lower</span>  = (<span class="var">ctr_b</span> - <span class="var">ctr_a</span>) - <span class="num">1.96</span> * <span class="var">se_diff</span>
+<span class="var">ci_upper</span>  = (<span class="var">ctr_b</span> - <span class="var">ctr_a</span>) + <span class="num">1.96</span> * <span class="var">se_diff</span>
+<span class="var">alpha</span>     = <span class="num">0.05</span>
 
-<span class="c-cm"># Panel 1 — CTR Bar Chart</span>
-<span class="c-var">ax1</span> = fig.add_subplot(gs[<span class="c-num">0</span>, <span class="c-num">0</span>])
-<span class="c-var">bars</span> = ax1.bar([<span class="c-str">'Artwork A'</span>, <span class="c-str">'Artwork B'</span>], [ctr_a, ctr_b],
-               color=[RED, BLACK], edgecolor=[<span class="c-str">'#B20710'</span>,<span class="c-str">'#444'</span>], width=<span class="c-num">0.45</span>, zorder=<span class="c-num">3</span>)
-<span class="c-kw">for</span> bar, val <span class="c-kw">in</span> <span class="c-fn">zip</span>(bars, [ctr_a, ctr_b]):
-    ax1.text(bar.get_x() + bar.get_width()/<span class="c-num">2</span>, val + <span class="c-num">0.003</span>,
-             <span class="c-fn">f</span><span class="c-str">'{val:.2%}'</span>, ha=<span class="c-str">'center'</span>, fontsize=<span class="c-num">12</span>, fontweight=<span class="c-str">'bold'</span>)
-ax1.set_title(<span class="c-str">'① CTR by Artwork Version'</span>, fontsize=<span class="c-num">11</span>, fontweight=<span class="c-str">'bold'</span>)
-ax1.set_ylim(<span class="c-num">0</span>, <span class="c-fn">max</span>(ctr_a, ctr_b) + <span class="c-num">0.07</span>)
-ax1.yaxis.grid(<span class="c-kw">True</span>, linestyle=<span class="c-str">'--'</span>, alpha=<span class="c-num">0.5</span>)
-
-<span class="c-cm"># Panel 2 — Z-Distribution Curve</span>
-<span class="c-var">ax2</span> = fig.add_subplot(gs[<span class="c-num">0</span>, <span class="c-num">1</span>])
-<span class="c-var">x</span> = np.linspace(-<span class="c-num">4.5</span>, <span class="c-num">4.5</span>, <span class="c-num">500</span>)
-ax2.plot(x, norm.pdf(x), color=BLACK, lw=<span class="c-num">2</span>)
-ax2.fill_between(x[x &lt;= -<span class="c-num">1.96</span>], norm.pdf(x[x &lt;= -<span class="c-num">1.96</span>]), color=RED, alpha=<span class="c-num">0.35</span>)
-ax2.fill_between(x[x &gt;= <span class="c-num">1.96</span>], norm.pdf(x[x &gt;= <span class="c-num">1.96</span>]), color=RED, alpha=<span class="c-num">0.35</span>)
-ax2.axvline(z_score, color=GREEN, lw=<span class="c-num">2</span>, linestyle=<span class="c-str">'--'</span>,
-            label=<span class="c-fn">f</span><span class="c-str">'z = {z_score:.2f}'</span>)
-ax2.set_title(<span class="c-str">'② Z-Distribution'</span>, fontsize=<span class="c-num">11</span>, fontweight=<span class="c-str">'bold'</span>)
-ax2.legend(fontsize=<span class="c-num">9</span>)
-
-<span class="c-cm"># Panel 3 — Confidence Interval</span>
-<span class="c-var">ax3</span> = fig.add_subplot(gs[<span class="c-num">1</span>, <span class="c-num">0</span>])
-<span class="c-var">diff</span> = ctr_b - ctr_a
-ax3.errorbar(diff*<span class="c-num">100</span>, <span class="c-num">0</span>,
-             xerr=[[(diff-ci_lower)*<span class="c-num">100</span>], [(ci_upper-diff)*<span class="c-num">100</span>]],
-             fmt=<span class="c-str">'o'</span>, color=GREEN, ecolor=GREEN, elinewidth=<span class="c-num">3</span>, capsize=<span class="c-num">10</span>)
-ax3.axvline(<span class="c-num">0</span>, color=RED, lw=<span class="c-num">1.8</span>, linestyle=<span class="c-str">'--'</span>)
-ax3.set_title(<span class="c-str">'③ 95% Confidence Interval'</span>, fontsize=<span class="c-num">11</span>, fontweight=<span class="c-str">'bold'</span>)
-ax3.set_yticks([])
-
-<span class="c-cm"># Panel 4 — Scorecard (text summary)</span>
-<span class="c-var">ax4</span> = fig.add_subplot(gs[<span class="c-num">1</span>, <span class="c-num">1</span>])
-ax4.axis(<span class="c-str">'off'</span>)
-<span class="c-var">verdict</span> = <span class="c-str">'SIGNIFICANT ✓'</span> <span class="c-kw">if</span> significant <span class="c-kw">else</span> <span class="c-str">'NOT SIGNIFICANT ✗'</span>
-ax4.text(<span class="c-num">0.5</span>, <span class="c-num">0.5</span>, verdict, ha=<span class="c-str">'center'</span>, va=<span class="c-str">'center'</span>,
-         fontsize=<span class="c-num">22</span>, fontweight=<span class="c-str">'bold'</span>,
-         color=GREEN <span class="c-kw">if</span> significant <span class="c-kw">else</span> RED,
-         transform=ax4.transAxes)
-ax4.text(<span class="c-num">0.5</span>, <span class="c-num">0.35</span>, <span class="c-fn">f</span><span class="c-str">'p = {p_value:.4f}  |  z = {z_score:.2f}'</span>,
-         ha=<span class="c-str">'center'</span>, fontsize=<span class="c-num">11</span>, color=GREY, transform=ax4.transAxes)
-
-plt.tight_layout()
-plt.savefig(<span class="c-str">'netflix_ab_dashboard.png'</span>, dpi=<span class="c-num">150</span>, bbox_inches=<span class="c-str">'tight'</span>)
-plt.show()</code></pre>
+<span class="fn">print</span>(<span class="str">"\n" + "=" * 45</span>)
+<span class="fn">print</span>(<span class="str">"       STATISTICAL TEST RESULTS"</span>)
+<span class="fn">print</span>(<span class="str">"=" * 45</span>)
+<span class="fn">print</span>(<span class="fn">f</span><span class="str">"  Z-Score:         {z_score:.4f}"</span>)
+<span class="fn">print</span>(<span class="fn">f</span><span class="str">"  P-Value:         {p_value:.4f}"</span>)
+<span class="fn">print</span>(<span class="fn">f</span><span class="str">"  95% CI (B - A):  [{ci_lower:.4f}, {ci_upper:.4f}]"</span>)
+<span class="fn">print</span>(<span class="fn">f</span><span class="str">"  Significance:    alpha = {alpha}"</span>)
+<span class="fn">print</span>(<span class="str">"-" * 45</span>)
+<span class="kw">if</span> <span class="var">p_value</span> &lt; <span class="var">alpha</span>:
+    <span class="fn">print</span>(<span class="str">"  RESULT: Statistically significant ✓"</span>)
+    <span class="fn">print</span>(<span class="str">"  Artwork B outperforms A — safe to ship."</span>)
+<span class="kw">else</span>:
+    <span class="fn">print</span>(<span class="str">"  RESULT: Not statistically significant ✗"</span>)
+    <span class="fn">print</span>(<span class="str">"  Difference may be due to chance."</span>)
+<span class="fn">print</span>(<span class="str">"=" * 45</span>)</pre>
   </div>
 </section>
 
-<!-- ── INTERPRETATION ── -->
-<section id="interpretation">
-  <p class="section-label">05 — Plain-English Interpretation</p>
-  <h2>What the Numbers Mean<br>for a Non-Technical Audience</h2>
-  <div class="divider"></div>
+<!-- ══════════════ RECOMMENDATION ══════════════ -->
+<section>
+  <div class="container">
+    <p class="section-label">05 — Business Recommendation</p>
+    <h2>What Netflix Should Do</h2>
+    <div class="divider"></div>
 
-  <h3>The CTR Gap</h3>
-  <p>Artwork A had a click-through rate of roughly 24%, meaning that out of every 100 people who saw it, about 24 clicked. Artwork B had a click-through rate of roughly 30%, meaning 30 out of every 100 clicked. That is a gap of 6 percentage points, or a 25% relative improvement. In plain terms: <strong>Artwork B is one-quarter more effective at turning a browser into a viewer.</strong></p>
+    <p>
+      The experiment produced a clear, statistically validated result. Artwork B outperformed Artwork A by approximately 6 percentage points in click-through rate — a 25% relative improvement — and the statistical test confirmed that this result is unlikely to be due to chance. The recommendation is direct:
+    </p>
 
-  <h3>Why the Statistical Test Matters</h3>
-  <p>Without a statistical test, you cannot know whether a gap like this is real or just luck. If you randomly split 1,000 people into two groups and showed them the exact same artwork, you would still get slightly different click rates just by chance — the same way two people flipping coins 500 times each will rarely both land on exactly 250 heads. The two-proportion z-test measures how likely it is that a gap this large could occur by accident. Our p-value was well below the industry-standard threshold of 0.05, which means there is less than a 5% chance the result is a fluke. <strong>The gap is real.</strong></p>
+    <div class="rec-box">
+      <p class="rec-label">Recommendation</p>
+      <p>
+        <strong>Ship Artwork B as the default thumbnail.</strong> The evidence meets the standard threshold for statistical significance. Replacing Artwork A with Artwork B across the full user base is expected to increase engagement with this title by approximately 25% per impression. At Netflix's scale — hundreds of millions of daily title impressions — this improvement has material impact on watch hours, content ROI, and subscriber retention.
+      </p>
+    </div>
 
-  <h3>The Confidence Interval</h3>
-  <p>The 95% confidence interval for the true difference between Artwork B and Artwork A is approximately [+2pp, +10pp]. This range does not cross zero, which is another way of confirming the result is statistically significant. Practically, it means that even in a pessimistic scenario, Artwork B would still be expected to earn at least 2 more clicks per 100 users — a positive return under any realistic assumption.</p>
-</section>
-
-<!-- ── RECOMMENDATION ── -->
-<section id="recommendation">
-  <p class="section-label">06 — Business Recommendation</p>
-
-  <div class="verdict">
-    <p class="verdict-label">Final Recommendation</p>
-    <h2>Ship Artwork B to 100% of Users</h2>
-    <p>The data is clear and the statistics back it up. Artwork B outperformed Artwork A by a statistically significant margin, producing a 25% relative lift in click-through rate. At Netflix's scale — roughly 270 million subscribers interacting with hundreds of title rows per session — this magnitude of lift translates into tens of millions of additional content starts per day.</p>
-  </div>
-
-  <h3>What Netflix Should Do Next</h3>
-  <p>Assuming this result came from a real production experiment rather than a simulation, the recommended action is to promote Artwork B as the default for 100% of users on this title. In Netflix's experimentation framework, this decision would typically be logged in an experiment record alongside the statistical evidence, so it can be referenced in future creative decisions for similar titles or genres.</p>
-
-  <h3>Limitations of This Simulation</h3>
-  <p>This project is a simulation, not a live test. The true click probabilities (0.24 and 0.30) were set by the researcher rather than measured from real user behavior. In a real Netflix experiment, those probabilities would be unknown — they would be estimated from the data collected. Additionally, a real experiment would control for confounding variables such as time of day, device type, geographic region, and subscriber tenure. This simulation assumes all other variables are equal, which is a simplification that real A/B testing infrastructure addresses through careful randomization and pre-experiment covariate balancing.</p>
-
-  <div class="finding-box">
-    <strong>Key Takeaway for Potential Employers or Clients</strong>
-    <p style="margin-top:10px;">This project demonstrates the ability to translate a real-world business question into a quantitative experiment, implement the full pipeline in Python from data simulation through statistical testing, and communicate the results clearly to a non-technical audience. These are the core skills required in product analytics, growth, and data-informed decision-making roles at technology companies.</p>
+    <h3>Beyond This Experiment</h3>
+    <p>
+      This project demonstrates a single, two-variant test — a clean, controlled example of the methodology. In practice, Netflix runs this type of experiment continuously, at scale, across every major product surface. Artwork tests, algorithm tests, UI layout tests, notification timing tests — each one feeding a data flywheel that makes the product marginally and persistently better over time.
+    </p>
+    <p>
+      The deeper lesson for any data-driven organization is this: <strong>experimentation is not a one-time tool, it is a culture</strong>. Companies that build the infrastructure to test quickly, measure rigorously, and act on evidence — rather than opinion — compound their advantages over time. This project is a small-scale demonstration of that exact principle.
+    </p>
+    <p>
+      For a future analyst, product manager, or business strategist, fluency in this methodology — understanding what a p-value means, why confidence intervals matter, and how to connect a statistical result to a business decision — is one of the most valuable skills in a data-driven economy.
+    </p>
   </div>
 </section>
+</main>
 
-</div><!-- /container -->
-
-<!-- ── FOOTER ── -->
+<!-- ══════════════ FOOTER ══════════════ -->
 <footer>
-  <div class="footer-inner">
-    <div class="footer-left">
-      <div class="footer-logo">Netflix A/B Test Simulation</div>
-      <p>Completed as a course project for MIS 432: AI in Business at Western Washington University's College of Business and Economics. All data is simulated; no real Netflix user data was used.</p>
-    </div>
-    <div class="footer-right">
-      <div>MIS 432 · AI in Business</div>
-      <div>Western Washington University</div>
-      <div>College of Business &amp; Economics</div>
-      <div style="margin-top:12px; color:#444;">Built with Python · Pandas · SciPy · Matplotlib</div>
-    </div>
+  <div class="footer-left">
+    <strong>MIS 432: AI in Business</strong><br>
+    Western Washington University<br>
+    College of Business and Economics
+  </div>
+  <div class="footer-right">
+    Netflix A/B Testing Case Study<br>
+    Python · Pandas · SciPy · Matplotlib<br>
+    n = 1,000 · Two-Proportion Z-Test
   </div>
 </footer>
 
-<script>
-  // ── Scroll reveal ──
-  const sections = document.querySelectorAll('section');
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
-  }, { threshold: 0.08 });
-  sections.forEach(s => observer.observe(s));
-
-  // ── Animate bars on scroll ──
-  const barObserver = new IntersectionObserver((entries) => {
-    entries.forEach(e => {
-      if (e.isIntersecting) {
-        document.getElementById('barA').style.width = '70%';
-        document.getElementById('barB').style.width = '87.5%';
-      }
-    });
-  }, { threshold: 0.3 });
-  const chartWrap = document.querySelector('.chart-wrap');
-  if (chartWrap) barObserver.observe(chartWrap);
-
-  // ── Copy button ──
-  function copyCode() {
-    const raw = `import numpy as np
-import pandas as pd
-import matplotlib.pyplot as plt
-import matplotlib.patches as mpatches
-from scipy.stats import norm
-import matplotlib.gridspec as gridspec
-
-np.random.seed(42)
-N_USERS      = 1000
-CLICK_PROB_A = 0.24
-CLICK_PROB_B = 0.30
-
-user_ids    = np.arange(1, N_USERS + 1)
-assignments = np.random.choice(['A', 'B'], size=N_USERS, p=[0.5, 0.5])
-click_probs = np.where(assignments == 'A', CLICK_PROB_A, CLICK_PROB_B)
-clicks      = np.random.binomial(n=1, p=click_probs)
-
-df = pd.DataFrame({'user_id': user_ids, 'artwork': assignments, 'clicked': clicks})
-
-users_per_group  = df.groupby('artwork')['user_id'].count()
-clicks_per_group = df.groupby('artwork')['clicked'].sum()
-ctr_per_group    = df.groupby('artwork')['clicked'].mean().round(4)
-
-n_a, n_b         = int(users_per_group['A']), int(users_per_group['B'])
-clicks_a, clicks_b = int(clicks_per_group['A']), int(clicks_per_group['B'])
-ctr_a, ctr_b     = clicks_a / n_a, clicks_b / n_b
-
-ctr_lift_absolute = ctr_b - ctr_a
-ctr_lift_relative = (ctr_lift_absolute / ctr_a) * 100
-
-p_pool    = (clicks_a + clicks_b) / (n_a + n_b)
-std_error = np.sqrt(p_pool * (1 - p_pool) * (1/n_a + 1/n_b))
-z_score   = (ctr_b - ctr_a) / std_error
-p_value   = 2 * (1 - norm.cdf(abs(z_score)))
-
-ci_se    = np.sqrt((ctr_a*(1-ctr_a)/n_a) + (ctr_b*(1-ctr_b)/n_b))
-ci_lower = (ctr_b - ctr_a) - 1.96 * ci_se
-ci_upper = (ctr_b - ctr_a) + 1.96 * ci_se
-significant = p_value < 0.05
-
-print(f"CTR A: {ctr_a:.4f} | CTR B: {ctr_b:.4f}")
-print(f"Z-score: {z_score:.4f} | P-value: {p_value:.4f}")
-print(f"95% CI: [{ci_lower*100:.2f}pp, {ci_upper*100:.2f}pp]")
-print("SIGNIFICANT" if significant else "NOT SIGNIFICANT")`;
-
-    navigator.clipboard.writeText(raw).then(() => {
-      const btn = document.querySelector('.copy-btn');
-      btn.textContent = 'Copied ✓';
-      btn.style.color = '#2ecc71';
-      btn.style.borderColor = '#2ecc71';
-      setTimeout(() => {
-        btn.textContent = 'Copy';
-        btn.style.color = '';
-        btn.style.borderColor = '';
-      }, 2200);
-    });
-  }
-</script>
 </body>
 </html>
